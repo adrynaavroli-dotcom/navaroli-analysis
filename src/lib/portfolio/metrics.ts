@@ -146,14 +146,40 @@ export function growExpansion(e: number[], b: number): number[] | null {
   }
   if (!Number.isFinite(q)) return null;
   if (q !== 0) out.push(q);
-  // Grow-expansion preserves non-overlap for valid inputs. Verify its exact
-  // value and half-ulp separation rather than trusting a rounded sum/sign.
-  if (sumUnits(out) !== sumUnits(e) + units(b)) return null;
-  for (let i = 1; i < out.length; i++) {
-    const hiBits = absInt(units(out[i])).toString(2).length;
-    if ((absInt(units(out[i - 1])) << 54n) > (1n << BigInt(hiBits))) return null;
+  // Cancellation can leave a grow-expansion only weakly non-overlapping.
+  // Shewchuk's two-pass compression restores half-ulp separation before
+  // accepting it. Use certified TwoSum rather than assuming FastTwoSum's
+  // operand ordering, and retain BOTH outputs at every compression step.
+  const work = [...out];
+  let bottom = work.length - 1;
+  q = work[bottom] ?? 0;
+  const certifiedSum = (a: number, c: number): [number, number] | null => {
+    const pair = twoSum(a, c);
+    return pair.every(Number.isFinite) && sumUnits(pair) === units(a) + units(c) ? pair : null;
+  };
+  for (let i = work.length - 2; i >= 0; i--) {
+    const pair = certifiedSum(q, work[i]);
+    if (pair === null) return null;
+    const [s, h] = pair;
+    if (h !== 0) { work[bottom--] = s; q = h; }
+    else q = s;
   }
-  return out;
+  if (work.length) work[bottom] = q;
+  const compressed: number[] = [];
+  for (let i = bottom + 1; i < work.length; i++) {
+    const pair = certifiedSum(work[i], q);
+    if (pair === null) return null;
+    const [s, h] = pair;
+    if (h !== 0) compressed.push(h);
+    q = s;
+  }
+  if (q !== 0) compressed.push(q);
+  if (sumUnits(compressed) !== sumUnits(e) + units(b)) return null;
+  for (let i = 1; i < compressed.length; i++) {
+    const hiBits = absInt(units(compressed[i])).toString(2).length;
+    if ((absInt(units(compressed[i - 1])) << 54n) > (1n << BigInt(hiBits))) return null;
+  }
+  return compressed;
 }
 
 /** Exact expansion of a list of floats; null on non-finite partials. */
@@ -240,7 +266,10 @@ function normaliseSigned(w: number[], other: number[], otherName: string): numbe
   if (absInt(s - UNIT) > units(BUDGET_TOL)) throw new RangeError(`net weight is not fully invested (|Σw − 1| > ${BUDGET_TOL})`);
   // Keep nonzero unrepresentable operands for driftCore to classify rather
   // than silently rounding them away during budget normalisation.
-  return w.map((v) => roundRatio(units(v), s) ?? NaN);
+  return w.map((v) => {
+    const normalised = roundRatio(units(v), s);
+    return normalised === null || (v !== 0 && normalised === 0) ? NaN : normalised;
+  });
 }
 
 /**
@@ -362,8 +391,8 @@ export function sanitizeLongOnly(w: number[], maxWeight: number, tol = 1e-10): S
     for (let i = 0; i < x.length; i++) x[i] = Math.min(Math.max(x[i] + gap * (slack[i] / total), 0), maxWeight);
     corrected = true;
   }
-  const s1 = x.reduce((a, v) => a + v, 0);
-  if (x.some((v) => v < 0 || v > maxWeight) || !(Math.abs(s1 - 1) <= 4 * x.length * Number.EPSILON))
+  if (x.some((v) => v < 0 || v > maxWeight) ||
+      absInt(sumUnits(x) - UNIT) > units(4 * x.length * Number.EPSILON))
     return bad('constraints cannot be met simultaneously after correction');
   return { status: 'OK', weights: x, corrected };
 }

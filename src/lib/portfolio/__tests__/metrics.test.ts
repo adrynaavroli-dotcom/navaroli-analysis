@@ -30,6 +30,38 @@ function expansion(terms: number[]): number[] {
   return result;
 }
 
+// Oracle adjacency does not call the production nextUp/nextDown helpers.
+function adjacent(x: number, up: boolean): number {
+  if (x === 0) return up ? Number.MIN_VALUE : -Number.MIN_VALUE;
+  const buffer = new DataView(new ArrayBuffer(8));
+  buffer.setFloat64(0, x);
+  const step = (x > 0) === up ? 1n : -1n;
+  buffer.setBigUint64(0, buffer.getBigUint64(0) + step);
+  return buffer.getFloat64(0);
+}
+
+function assertNearest(actual: number, exact: Fraction): void {
+  const represented = fraction(actual);
+  const lowerMid = mul(add(fraction(adjacent(actual, false)), represented), fraction(0.5));
+  const upperMid = mul(add(fraction(adjacent(actual, true)), represented), fraction(0.5));
+  const lower = compare(exact, lowerMid), upper = compare(exact, upperMid);
+  expect(lower).toBeGreaterThanOrEqual(0);
+  expect(upper).toBeLessThanOrEqual(0);
+  if (lower === 0 || upper === 0) expect(represented.n % 2n).toBe(0n);
+}
+
+function assertSeparated(e: number[]): void {
+  for (let i = 1; i < e.length; i++) {
+    let magnitude = Math.abs(e[i]), exponent = 0;
+    while (magnitude >= 2) { magnitude /= 2; exponent++; }
+    while (magnitude < 1) { magnitude *= 2; exponent--; }
+    const halfUlp: Fraction = exponent >= 53
+      ? { n: 1n << BigInt(exponent - 53), d: 1n }
+      : { n: 1n, d: 1n << BigInt(53 - exponent) };
+    expect(compare(fraction(Math.abs(e[i - 1])), halfUlp)).toBeLessThanOrEqual(0);
+  }
+}
+
 describe('portfolio metrics', () => {
   const S = [[0.04, 0.006], [0.006, 0.01]];
 
@@ -80,6 +112,8 @@ describe('certified TwoProduct and exact expansions', () => {
       [1, 1], [0.7, 1.5], [-0.7, 1.5], [1 + 2 ** -52, 1 - 2 ** -53],
       [MIN_PRODUCT, 1], [MAX_OPERAND, 2 ** -996],
       [MIN_NORMAL, 2 ** 100], [2 ** 500, 2 ** 400],
+      // The low product is exactly the smallest normal residual, 2^-1022.
+      [1 + 2 ** -52, (1 + 2 ** -52) * 2 ** -918],
     ];
     let seed = 12345;
     for (let i = 0; i < 128; i++) {
@@ -105,6 +139,8 @@ describe('certified TwoProduct and exact expansions', () => {
     [nextDown(MIN_PRODUCT), 1],
     // Normal operands, safe hi, but nonzero subnormal split component.
     [nextUp(MIN_NORMAL), 2 ** 100],
+    // Normal split components and safe hi; al*bl is subnormal (2^-1023).
+    [1 + 2 ** -52, (1 + 2 ** -52) * 2 ** -919],
   ])('refuses uncertified operand/intermediate/product pair %s × %s', (a, b) => {
     expect(() => twoProduct(a, b)).toThrow(RangeError);
   });
@@ -124,12 +160,29 @@ describe('certified TwoProduct and exact expansions', () => {
       mul(fraction(1 + 2 ** -52), fraction(1 + 2 ** -52)))).toBe(0);
   });
 
+  it('compresses cancellation residues without losing exact value or half-ulp separation', () => {
+    const vectors = [
+      [2e-12, 1, -1],
+      [0.25000000000000006, 0.7500000000000067, -1],
+      [1, 2 ** -53, 2 ** -106, -1],
+      [2 ** 900, 1, 2 ** -900, -(2 ** 900)],
+      [Number.MIN_VALUE, MIN_NORMAL, -MIN_NORMAL],
+    ];
+    for (const terms of vectors) {
+      const e = expansion(terms);
+      expect(compare(sum(e), sum(terms))).toBe(0);
+      assertSeparated(e);
+      expect(expansionSign(e)).toBe(compare(sum(terms), fraction(0)));
+    }
+  });
+
   it('directed bounds enclose exact sums and are the tight enclosing floats', () => {
     const termSets = [[1, 2 ** -54], [-1, -(2 ** -54)], [1, 2 ** -53],
       [nextUp(1), 2 ** -53], [1, -1, Number.MIN_VALUE],
       Array.from({ length: 512 }, (_, i) => i % 2 ? 2 ** -100 : 2 ** -60)];
     for (const terms of termSets) {
       const e = expansion(terms), exact = sum(terms);
+      assertSeparated(e);
       const upper = expansionUpper(e), lower = expansionLower(e);
       if (upper === null || lower === null) throw new Error('missing directed bound');
       expect(compare(fraction(upper), exact)).toBeGreaterThanOrEqual(0);
@@ -195,6 +248,16 @@ describe('gross-factor classification and correctly rounded drift', () => {
     expect(driftGross([1, Number.MIN_VALUE], [0, 690]).status).toBe('NUMERICALLY_UNSTABLE');
   });
 
+  it('does not silently skip a nonzero weight rounded to zero during normalization', () => {
+    const calls: number[] = [];
+    const result = driftGross([1 + 2 ** -52, Number.MIN_VALUE], [0, 690], (x) => {
+      calls.push(x); return Math.exp(x);
+    });
+    expect(result.status).toBe('NUMERICALLY_UNSTABLE');
+    expect(result.reason).toBe('weight 1 not a normal operand');
+    expect(calls).toEqual([0]);
+  });
+
   it.each([-740, -800, 710])('rejects exp subnormal/underflow/overflow at %s', (r) => {
     expect(driftGross([0.5, 0.5], [0, r]).status).toBe('NUMERICALLY_UNSTABLE');
   });
@@ -205,10 +268,22 @@ describe('gross-factor classification and correctly rounded drift', () => {
   });
 
   it('uses conservative bounds rather than diagnostic rho at the threshold', () => {
-    // rho rounds to the threshold but inflated directed comparison rejects it.
-    const result = driftFromGross([1, 1, -1], [2e-12, 1, 1]);
+    // The previous 2e-12 vector has rho < 1e-12, not a rounding boundary.
+    // This literal yields diagnostic rho == 1e-12, while the exact inflated
+    // division-free comparison still rejects it (verified independently).
+    const g = 2.000000000002e-12;
+    const result = driftFromGross([1, 1, -1], [g, 1, 1]);
     expect(result.rho).toBe(1e-12);
     expect(result.status).toBe('NUMERICALLY_UNSTABLE');
+    if (result.rho === null) throw new Error('missing threshold diagnostic');
+    const cUp = expansionUpper(expansion([g, 1, 1]));
+    if (cUp === null) throw new Error('missing threshold C_abs bound');
+    expect(compare(fraction(cUp), add(fraction(g), fraction(2)))).toBeGreaterThanOrEqual(0);
+    const inflated = mul(mul(fraction(1e-12), fraction(cUp)), fraction(1 + 2 ** -52));
+    expect(compare(fraction(g), inflated)).toBeLessThan(0);
+    assertNearest(result.rho, { n: fraction(g).n * fraction(cUp).d, d: fraction(g).d * fraction(cUp).n });
+    const accepted = driftFromGross([1, 1, -1], [2.000000000004e-12, 1, 1]);
+    expect(accepted.status).toBe('OK');
   });
 
   it('does not report a diagnostic ratio that underflows to zero', () => {
@@ -232,17 +307,52 @@ describe('gross-factor classification and correctly rounded drift', () => {
       const total = add(p[0], p[1]);
       for (let j = 0; j < 2; j++) {
         const exact = { n: p[j].n * total.d, d: p[j].d * total.n };
-        const actual = fraction(result.weights[j]);
-        // Exact quotient must lie between the adjacent midpoints: <=0.5 ulp.
-        const lowerMid = mul(add(fraction(nextDown(result.weights[j])), actual), fraction(0.5));
-        const upperMid = mul(add(fraction(nextUp(result.weights[j])), actual), fraction(0.5));
-        expect(compare(exact, lowerMid)).toBeGreaterThanOrEqual(0);
-        expect(compare(exact, upperMid)).toBeLessThanOrEqual(0);
+        assertNearest(result.weights[j], exact);
         const [hi, lo] = twoProduct(j ? 0.75 : 0.25, g[j]);
         if ((hi + lo) / result.grossFactor !== result.weights[j]) oldFormulaDifferences++;
       }
     }
     expect(oldFormulaDifferences).toBeGreaterThan(0);
+  });
+
+  it('rounds signed drift ratios with a retained nonzero product residual', () => {
+    const w = [1.25, -0.25], g = [1 + 2 ** -52, 0.7];
+    const result = driftFromGross(w, g);
+    expect(result.status).toBe('OK');
+    if (result.weights === null || result.grossFactor === null || result.portfolioReturn === null)
+      throw new Error(result.reason);
+    expect(twoProduct(w[0], g[0])[1]).not.toBe(0);
+    const products = w.map((x, i) => mul(fraction(x), fraction(g[i])));
+    const total = products.reduce(add, fraction(0));
+    assertNearest(result.grossFactor, total);
+    assertNearest(result.portfolioReturn, add(total, fraction(-1)));
+    for (let i = 0; i < w.length; i++)
+      assertNearest(result.weights[i], { n: products[i].n * total.d, d: products[i].d * total.n });
+  });
+
+  it('resolves an exact post-drift midpoint to the even significand', () => {
+    const w = [0.75, 0.25], g = [1 + 2 ** -52, 1 - 3 * 2 ** -52];
+    const result = driftFromGross(w, g);
+    expect(result.status).toBe('OK');
+    if (result.weights === null) throw new Error(result.reason);
+    const p = w.map((x, i) => mul(fraction(x), fraction(g[i])));
+    expect(compare(add(p[0], p[1]), fraction(1))).toBe(0);
+    expect(result.weights[0]).toBe(0.75 + 2 ** -52);
+    const midpoint = mul(add(fraction(adjacent(result.weights[0], false)),
+      fraction(result.weights[0])), fraction(0.5));
+    expect(compare(p[0], midpoint)).toBe(0);
+    assertNearest(result.weights[0], p[0]);
+    assertNearest(result.weights[1], p[1]);
+  });
+
+  it('classifies product floor and overflowing accumulation without fabricated outputs', () => {
+    expect(driftFromGross([1], [MIN_PRODUCT]).status).toBe('OK');
+    for (const result of [driftFromGross([1], [nextDown(MIN_PRODUCT)]),
+      driftFromGross([2 ** 52, 1, -(2 ** 52)], [MAX_OPERAND, 1, MAX_OPERAND])]) {
+      expect(result.status).toBe('NUMERICALLY_UNSTABLE');
+      expect(result.weights).toBeNull();
+      expect(result.portfolioReturn).toBeNull();
+    }
   });
 
   it('validates caller dimensions, finiteness and exact net budget', () => {
@@ -261,7 +371,7 @@ describe('long-only caller sanitation', () => {
   it('removes a tiny negative residue while keeping binding caps intact', () => {
     const result = sanitizeLongOnly([0.5, 0.50000000000001, -1e-14], 0.5);
     expect(result.status).toBe('OK');
-    if (result.weights === null) throw new Error(result.reason);
+    if (result.status !== 'OK') throw new Error(result.reason);
     expect(result.corrected).toBe(true);
     expect(result.weights.every((w) => w >= 0 && w <= 0.5)).toBe(true);
     expect(result.weights.reduce((a, x) => a + x, 0)).toBe(1);
@@ -270,10 +380,13 @@ describe('long-only caller sanitation', () => {
   it('adds a small budget deficit only into actual cap slack', () => {
     const result = sanitizeLongOnly([0.5, 0.25, 0.25 - 1e-12], 0.5);
     expect(result.status).toBe('OK');
-    if (result.weights === null) throw new Error(result.reason);
+    if (result.status !== 'OK') throw new Error(result.reason);
     expect(result.weights[0]).toBe(0.5);
     expect(result.weights.every((w) => w >= 0 && w <= 0.5)).toBe(true);
     expect(Math.abs(result.weights.reduce((a, x) => a + x, 0) - 1)).toBeLessThanOrEqual(12 * Number.EPSILON);
+    const budgetError = add(sum(result.weights), fraction(-1));
+    expect(compare({ n: budgetError.n < 0n ? -budgetError.n : budgetError.n, d: budgetError.d },
+      fraction(12 * Number.EPSILON))).toBeLessThanOrEqual(0);
   });
   it.each([
     [[0.5, 0.5], 0.49], [[0.5, 0.5], nextDown(0.5)],
