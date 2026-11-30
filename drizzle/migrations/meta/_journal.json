@@ -15,6 +15,13 @@
       "when": 1796041224525,
       "tag": "0001_has_role_bind_to_caller",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796042845173,
+      "tag": "0002_page_content_restrict_public_read",
+      "breakpoints": true
     }
   ]
 }
