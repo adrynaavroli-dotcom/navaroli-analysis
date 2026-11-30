@@ -10,6 +10,9 @@ import { calculateDCF, formatLargeNumber, formatCurrency, type DCFInputs } from 
 import type { ConsolidatedYear } from '@/lib/financial-consolidator';
 import type { PDFReportConfig } from './PDFReportModal';
 
+const escapeHtml = (v: string) =>
+  String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+
 interface PDFGeneratorProps {
   ticker: string;
   companyName: string;
@@ -91,7 +94,7 @@ export function PDFGenerator({
         <!DOCTYPE html>
         <html>
           <head>
-            <title>${ticker} Valuation Report</title>
+            <title>${escapeHtml(ticker)} Valuation Report</title>
             <style>
               * {
                 margin: 0;

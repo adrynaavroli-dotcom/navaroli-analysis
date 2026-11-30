@@ -5,6 +5,10 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
+const ALLOWED_SERIES = new Set([
+  'CPIAUCSL', 'CPILFESL', 'DGS10', 'GDP', 'PAYEMS', 'RRPONTSYD', 'STLFSI2', 'T10Y2Y', 'UMCSENT', 'UNRATE', 'WTREGEN',
+]);
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -31,10 +35,10 @@ serve(async (req) => {
       );
     }
 
-    // Validate series_id format (alphanumeric + underscores, max 20 chars)
-    if (!/^[A-Z0-9_]{1,20}$/i.test(seriesId)) {
+    // Only the series the Macro dashboard uses (src/lib/macro-data.ts) may be fetched with the server key.
+    if (!ALLOWED_SERIES.has(seriesId.toUpperCase())) {
       return new Response(
-        JSON.stringify({ error: 'Invalid series_id format' }),
+        JSON.stringify({ error: 'series_id not allowed' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }

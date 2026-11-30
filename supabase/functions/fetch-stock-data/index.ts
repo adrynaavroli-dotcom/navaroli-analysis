@@ -51,7 +51,6 @@ serve(async (req) => {
   }
 
   try {
-    // Optional auth: authenticated users get unlimited access, anonymous users are rate-limited
     let isAuthenticated = false;
     const authHeader = req.headers.get('Authorization');
     if (authHeader?.startsWith('Bearer ')) {
@@ -67,11 +66,18 @@ serve(async (req) => {
       }
     }
 
+    // Sign-in required: anonymous callers must not drive outbound market-data fetches.
     if (!isAuthenticated) {
+      return new Response(
+        JSON.stringify({ error: 'Sign in required' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    {
       const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
       if (!checkRateLimit(clientIp)) {
         return new Response(
-          JSON.stringify({ error: 'Rate limit exceeded. Please try again later or sign in for unlimited access.' }),
+          JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
           { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
@@ -100,7 +106,7 @@ serve(async (req) => {
     console.log(`Fetching data for ticker: ${sanitizedTicker}`);
 
     // Fetch quote data (price info)
-    const quoteUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${sanitizedTicker}?interval=1d&range=5d`;
+    const quoteUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sanitizedTicker)}?interval=1d&range=5d`;
     const quoteResponse = await fetch(quoteUrl, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
@@ -137,7 +143,7 @@ serve(async (req) => {
     const sparklineData = closePrices.filter((p: number | null) => p !== null);
 
     // Fetch detailed quote data with financial metrics using v7 API
-    const quoteDetailsUrl = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${sanitizedTicker}&crumb=`;
+    const quoteDetailsUrl = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(sanitizedTicker)}&crumb=`;
     
     let metrics: Partial<StockQuote> = {};
     

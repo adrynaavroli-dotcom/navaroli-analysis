@@ -8,6 +8,13 @@
       "when": 1793975023480,
       "tag": "0000_fnd001_m11_sec_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796041224525,
+      "tag": "0001_has_role_bind_to_caller",
+      "breakpoints": true
     }
   ]
 }
