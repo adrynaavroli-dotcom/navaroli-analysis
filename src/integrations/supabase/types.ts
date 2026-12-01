@@ -28,6 +28,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           analyst_notes?: string | null
           column_mappings?: Json | null
@@ -58,21 +59,22 @@ export type Database = {
       }
       page_content: {
         Row: {
-          content: Json
+          content: NonNullable<Json>
           id: string
           page_key: string
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
-          content?: Json
+          content?: NonNullable<Json>
           id?: string
           page_key: string
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
-          content?: Json
+          content?: NonNullable<Json>
           id?: string
           page_key?: string
           updated_at?: string
@@ -93,6 +95,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -154,6 +157,7 @@ export type Database = {
           wacc: number | null
           workspace_id: string | null
         }
+        ComputedFields: never
         Insert: {
           alert_type?: string | null
           analyst_notes?: string | null
@@ -240,6 +244,7 @@ export type Database = {
           is_published: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cik: string
           created_at?: string
@@ -267,6 +272,7 @@ export type Database = {
           form: string
           report_date: string | null
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accession_number: string
@@ -339,6 +345,7 @@ export type Database = {
           storage_path: string | null
           user_agent: string
         }
+        ComputedFields: never
         Insert: {
           cik: string
           conflict_samples?: Json | null
@@ -424,6 +431,7 @@ export type Database = {
           raw_fact_hash: string
           role: string
         }
+        ComputedFields: never
         Insert: {
           cik: string
           normalized_fact_id: string
@@ -476,6 +484,7 @@ export type Database = {
           unit: string
           value_numeric: number
         }
+        ComputedFields: never
         Insert: {
           accession_number: string
           canonical_concept: string
@@ -570,10 +579,11 @@ export type Database = {
           observation_id: string
           observed_at: string
           raw_fact_hash: string
-          raw_json: Json
+          raw_json: NonNullable<Json>
           raw_json_sha256: string
           run_id: string
         }
+        ComputedFields: never
         Insert: {
           cik: string
           conflict?: boolean
@@ -587,7 +597,7 @@ export type Database = {
           observation_id?: string
           observed_at?: string
           raw_fact_hash: string
-          raw_json: Json
+          raw_json: NonNullable<Json>
           raw_json_sha256: string
           run_id: string
         }
@@ -604,7 +614,7 @@ export type Database = {
           observation_id?: string
           observed_at?: string
           raw_fact_hash?: string
-          raw_json?: Json
+          raw_json?: NonNullable<Json>
           raw_json_sha256?: string
           run_id?: string
         }
@@ -646,6 +656,7 @@ export type Database = {
           value_numeric: number | null
           value_text: string | null
         }
+        ComputedFields: never
         Insert: {
           accession_number: string
           cik: string
@@ -713,6 +724,7 @@ export type Database = {
           valid_from: string | null
           valid_to: string | null
         }
+        ComputedFields: never
         Insert: {
           cik: string
           created_at?: string
@@ -766,6 +778,7 @@ export type Database = {
           user_id: string | null
           valuation: string | null
         }
+        ComputedFields: never
         Insert: {
           analysis_date?: string
           chart_data?: Json | null
@@ -829,6 +842,7 @@ export type Database = {
           triggered_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           acknowledged?: boolean | null
           alert_type: string
@@ -882,6 +896,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -921,6 +936,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -966,6 +982,7 @@ export type Database = {
           valuation_context_data: Json | null
           wacc: number | null
         }
+        ComputedFields: never
         Insert: {
           alert_type?: string | null
           analyst_notes?: string | null
@@ -1042,7 +1059,7 @@ export type Database = {
         Args: { _conflict_samples?: Json; _counts: Json; _run_id: string }
         Returns: string
       }
-      sec_is_admin: { Args: never; Returns: boolean }
+      sec_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       sec_record_download: {
         Args: {
           _content_type: string
