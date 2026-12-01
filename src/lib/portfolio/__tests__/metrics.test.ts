@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { alignPrices, panelReturns, type PriceSeries } from '../../returns';
+import type { Por001Snapshot } from '../observed';
 import { annualizedVol, driftGross, driftFromGross, effectiveN, equalWeights, hhi, portfolioVariance, turnover,
-  twoProduct, expansionOf, expansionSign, expansionUpper, expansionLower, nextUp, nextDown,
+  twoProduct, growExpansion, expansionOf, expansionSign, expansionUpper, expansionLower, nextUp, nextDown,
   MIN_NORMAL, MIN_PRODUCT, MAX_OPERAND, sanitizeLongOnly } from '../metrics';
 
 // Independent Fraction-style oracle: decompose via EXACT power-of-two
 // scaling, not the production bit decoder, expansion or rounding routine.
+// Power-of-two scaling is exact for binary64, including subnormals. This oracle
+// shares the input number format, but NOT production decomposition, residual
+// extraction, EFTs or quotient rounding; rational equality uses cross-products.
 type Fraction = { n: bigint; d: bigint };
 function fraction(x: number): Fraction {
   if (!Number.isFinite(x)) throw new RangeError('finite oracle input required');
@@ -107,6 +113,50 @@ describe('portfolio metrics', () => {
 });
 
 describe('certified TwoProduct and exact expansions', () => {
+  it('checks the scaling oracle against known rational values without production decomposition', () => {
+    for (const [value, expected] of [
+      [0.5, { n: 1n, d: 2n }], [-0.75, { n: -3n, d: 4n }],
+      [1 + 2 ** -52, { n: (1n << 52n) + 1n, d: 1n << 52n }],
+      [Number.MIN_VALUE, { n: 1n, d: 1n << 1074n }],
+    ] as [number, Fraction][]) expect(compare(fraction(value), expected)).toBe(0);
+  });
+
+  it('compresses the exact rejected F0 expansion with certified value, ordering and sign', () => {
+    const input = [-3.731802514312726e-17, 0.5135593979843094];
+    const term = 0.25316436755639715;
+    const result = growExpansion(input, term);
+    if (result === null) throw new Error('valid F0 expansion rejected');
+    const exact = add(sum(input), fraction(term));
+    expect(compare(sum(result), exact)).toBe(0);
+    expect(result.every((x) => Number.isFinite(x) && x !== 0)).toBe(true);
+    for (let i = 1; i < result.length; i++) expect(Math.abs(result[i - 1])).toBeLessThan(Math.abs(result[i]));
+    assertSeparated(result);
+    expect(expansionSign(result)).toBe(compare(exact, fraction(0)));
+  });
+
+  it('retains exact signs and separation around the F0 cancellation and binade boundaries', () => {
+    const low = -3.731802514312726e-17, high = 0.5135593979843094, term = 0.25316436755639715;
+    const vectors: number[][] = [];
+    for (const a of [adjacent(low, false), low, adjacent(low, true)]) {
+      for (const b of [adjacent(term, false), term, adjacent(term, true)]) {
+        const base = [a, high, b];
+        const leading = high + b;
+        vectors.push(base, base.map((x) => -x), [...base, -leading], [...base, -leading, -a]);
+      }
+    }
+    vectors.push([1, 2 ** -53, 2 ** -107], [1, -(2 ** -54), -(2 ** -108)],
+      [Number.MIN_VALUE, MIN_NORMAL, -MIN_NORMAL], [1, -1]);
+    for (const terms of vectors) {
+      for (const ordered of [terms, [...terms].reverse()]) {
+        const result = expansion(ordered), exact = sum(ordered);
+        expect(compare(sum(result), exact)).toBe(0);
+        assertSeparated(result);
+        expect(result.every((x) => Number.isFinite(x) && x !== 0)).toBe(true);
+        expect(expansionSign(result)).toBe(compare(exact, fraction(0)));
+      }
+    }
+  });
+
   it('matches independent exact rational products on deterministic normal and boundary operands', () => {
     const vectors: [number, number][] = [
       [1, 1], [0.7, 1.5], [-0.7, 1.5], [1 + 2 ** -52, 1 - 2 ** -53],
@@ -212,6 +262,31 @@ describe('certified TwoProduct and exact expansions', () => {
 });
 
 describe('gross-factor classification and correctly rounded drift', () => {
+  it('keeps both observed F0 portfolios live throughout their first 21-day holding block', () => {
+    // Read the frozen prices; transform through the existing Returns Engine.
+    // Test the arithmetic path directly, without invoking a validation runner.
+    const snapshot = JSON.parse(readFileSync('src/lib/validation/fixtures/por001-snapshot.json', 'utf8')) as Por001Snapshot;
+    const panel = panelReturns(alignPrices(Object.fromEntries(snapshot.meta.tickers.map((ticker) =>
+      [ticker, { dates: snapshot.series[ticker].dates, prices: snapshot.series[ticker].closes } as PriceSeries]))), 'log');
+    expect(panel.dates[126]).toBe('2025-05-07');
+    expect(panel.dates[130]).toBe('2025-05-13');
+    const targets = [[0.25, 0.25, 0.25, 0.25],
+      [3.700743415417188e-17, 0.13031936051646073, 0.07308739178801715, 0.7965932476955221]];
+    for (const target of targets) {
+      let weights = target;
+      let completedDays = 0;
+      for (let t = 127; t <= 147; t++) {
+        const drift = driftGross(weights, panel.values[t]);
+        expect(drift.status, `${panel.dates[t]}: ${drift.reason}`).toBe('OK');
+        if (drift.weights === null || drift.portfolioReturn === null) throw new Error(drift.reason);
+        expect(Number.isFinite(drift.portfolioReturn)).toBe(true);
+        weights = drift.weights;
+        completedDays++;
+      }
+      expect(completedDays).toBe(21);
+    }
+  });
+
   it.each([
     [[0.500000000000005, 1], 'NUMERICALLY_UNSTABLE'],
     [[0.499999999999995, 1], 'NUMERICALLY_UNSTABLE'],

@@ -50,8 +50,8 @@ export const RHO_MIN = 1e-12;
 export const BUDGET_TOL = 1e-9;
 
 // Every finite binary64 is an integer multiple of 2^-1074. These integers
-// certify EFT identities and provide exact rounding of expansion quotients;
-// they do not replace the Dekker/Shewchuk product and sum construction.
+// certify EFT identities and provide exact rounding of compression residuals
+// and expansion quotients; Dekker/Shewchuk still constructs every product/sum.
 const UNIT = 1n << 1074n;
 const bits = new DataView(new ArrayBuffer(8));
 function units(x: number): bigint {
@@ -132,7 +132,9 @@ function twoSum(a: number, b: number): [number, number] {
 
 /**
  * Shewchuk Grow-Expansion with zero elimination: adds b to a non-overlapping
- * expansion (increasing magnitude). Returns null if any partial is non-finite.
+ * expansion (increasing magnitude). Returns null if any partial is non-finite
+ * or fails its exact certificate. Compression retains the exact sum of ALL
+ * TwoSum outputs, not merely their rounded floating-point total.
  */
 export function growExpansion(e: number[], b: number): number[] | null {
   if (!Number.isFinite(b) || !e.every(Number.isFinite)) return null;
@@ -146,39 +148,40 @@ export function growExpansion(e: number[], b: number): number[] | null {
   }
   if (!Number.isFinite(q)) return null;
   if (q !== 0) out.push(q);
-  // Cancellation can leave a grow-expansion only weakly non-overlapping.
-  // Shewchuk's two-pass compression restores half-ulp separation before
-  // accepting it. Use certified TwoSum rather than assuming FastTwoSum's
-  // operand ordering, and retain BOTH outputs at every compression step.
-  const work = [...out];
-  let bottom = work.length - 1;
-  q = work[bottom] ?? 0;
-  const certifiedSum = (a: number, c: number): [number, number] | null => {
-    const pair = twoSum(a, c);
-    return pair.every(Number.isFinite) && sumUnits(pair) === units(a) + units(c) ? pair : null;
-  };
-  for (let i = work.length - 2; i >= 0; i--) {
-    const pair = certifiedSum(q, work[i]);
-    if (pair === null) return null;
-    const [s, h] = pair;
-    if (h !== 0) { work[bottom--] = s; q = h; }
-    else q = s;
+  // A two-pass TwoSum compression need not satisfy the stronger HALF-ulp
+  // invariant: cancellation can leave a one-ulp residual beside a low term.
+  // Canonical residual compression rounds the certified exact expansion value
+  // to its leading binary64, then subtracts that component EXACTLY in units.
+  // This is compression of the EFT result, not a replacement floating sum.
+  //
+  // Proof: nearest rounding leaves |residual| <= half-ulp(head). The next
+  // rounded component cannot exceed this representable power-of-two bound.
+  // Thus reversed components are magnitude-ordered and half-ulp separated.
+  // Each nonzero integer residual strictly decreases in magnitude (certified
+  // below), so termination follows by descent in the nonnegative integers;
+  // a subnormal residual, an integer multiple of 2^-1074, is exact in one step.
+  // The whole lower expansion equals the residual, so the leading component
+  // determines the exact sign. No low contribution is discarded.
+  const exact = sumUnits(out);
+  if (exact !== sumUnits(e) + units(b)) return null;
+  let residual = exact;
+  const descending: number[] = [];
+  while (residual !== 0n) {
+    const head = roundRatio(residual, UNIT);
+    if (head === null || head === 0) return null;
+    const remainder = residual - units(head);
+    if (absInt(remainder) >= absInt(residual)) return null;
+    descending.push(head);
+    residual = remainder;
   }
-  if (work.length) work[bottom] = q;
-  const compressed: number[] = [];
-  for (let i = bottom + 1; i < work.length; i++) {
-    const pair = certifiedSum(work[i], q);
-    if (pair === null) return null;
-    const [s, h] = pair;
-    if (h !== 0) compressed.push(h);
-    q = s;
-  }
-  if (q !== 0) compressed.push(q);
+  const compressed = descending.reverse();
   if (sumUnits(compressed) !== sumUnits(e) + units(b)) return null;
   for (let i = 1; i < compressed.length; i++) {
     const hiBits = absInt(units(compressed[i])).toString(2).length;
     if ((absInt(units(compressed[i - 1])) << 54n) > (1n << BigInt(hiBits))) return null;
   }
+  const exactSign = exact === 0n ? 0 : exact > 0n ? 1 : -1;
+  if ((compressed.length ? Math.sign(compressed[compressed.length - 1]) : 0) !== exactSign) return null;
   return compressed;
 }
 
