@@ -29,7 +29,9 @@
  *     successful target. No turnover on first allocation or final exit.
  *   - Insolvency / NUMERICALLY_UNSTABLE drift is terminal (no recapitalisation):
  *     that block has the terminal outcome and no volatility; later origins are
- *     TERMINATED.
+ *     TERMINATED. The optimizer still runs at TERMINATED origins so its
+ *     diagnostics (status, converged/failed counts) cover every scheduled
+ *     origin, but it never creates an action, weights or turnover there.
  *
  * Passing this evaluation means the protocol was executed correctly, NOT that
  * GMV beats equal weight; the realized numbers are reported as they come out.
@@ -299,7 +301,9 @@ export function walkForward(panel: AlignedPanel, o: WalkForwardOptions = DEFAULT
       date: panel.dates[t], index: t,
       status: acc.status, optimizerStatus: acc.weights ? 'SUCCESS' : 'FAILURE',
       portfolioAction: action, blockOutcome: outcome,
-      weights: acc.weights, conditionNumber: res.conditionNumber,
+      // Post-terminal origins keep optimizer diagnostics (status, condition number)
+      // but expose no target weights: a solver success there implies no trade.
+      weights: action === 'TERMINATED' ? null : acc.weights, conditionNumber: res.conditionNumber,
       realizedVol: vol, turnover: to,
       hhi: action === 'REBALANCED' && acc.weights ? hhi(acc.weights) : null,
       driftedWeights: drifted,
