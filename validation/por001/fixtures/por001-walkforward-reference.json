@@ -1,0 +1,876 @@
+{
+ "schemaVersion": "por001.walkforward.reference.v1",
+ "implementationVersion": "quant-engine/por001-min-variance@1.2.0",
+ "updateReason": "POR-001 F0.1 M3 initial frozen walk-forward reference (@1.2.0)",
+ "pythonRuntime": {
+  "version": "3.13.18",
+  "implementation": "CPython",
+  "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.42"
+ },
+ "methodology": "Independent physical-units buy-and-hold reference on aligned snapshot closes (stdlib only).",
+ "disclosures": [
+  "Snapshot prices are split-adjusted closes; dividends are NOT adjusted.",
+  "Transaction costs are excluded; exact rebalancing to target is assumed.",
+  "Descriptive out-of-sample protocol only; no superiority claim is made."
+ ],
+ "snapshot": {
+  "path": "src/lib/validation/fixtures/por001-snapshot.json",
+  "sha256": "130c436b3e96810cccb2c5f69d433bc953d36adc9c57e9590fccfc75843844db",
+  "calendarSha256": "f70da741a667122293bcf036ca16ca6ed7907b0b07d168fe59602a49202930de",
+  "tickers": [
+   "AAPL",
+   "MSFT",
+   "SPY",
+   "TLT"
+  ],
+  "priceRows": 501,
+  "firstPriceDate": "2024-10-31",
+  "lastPriceDate": "2026-10-30"
+ },
+ "protocol": {
+  "window": 120,
+  "rebalance": 21,
+  "estimator": "sample",
+  "maxWeight": 1,
+  "longOnly": true,
+  "minOrigins": 5
+ },
+ "tolerances": {
+  "scheduleWeightAbs": 1e-12,
+  "performanceAbs": 1e-12,
+  "turnoverAbs": 1e-12,
+  "driftedWeightAbs": 1e-12,
+  "countsAndStates": "exact"
+ },
+ "scheduleSha256": "8f4d611bd1413bb996ff4025f6ffd54736e47985fbcb570e7da55392d50a9568",
+ "schedule": [
+  {
+   "index": 126,
+   "date": "2025-05-07",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0,
+    0.13031936051646067,
+    0.07308739178801714,
+    0.7965932476955221
+   ]
+  },
+  {
+   "index": 147,
+   "date": "2025-06-06",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    3.7007434154171876e-17,
+    0.1300849154179274,
+    0.06944057778268437,
+    0.8004745067993881
+   ]
+  },
+  {
+   "index": 168,
+   "date": "2025-07-09",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0,
+    0.13634332639761645,
+    0.07645504418914043,
+    0.7872016294132431
+   ]
+  },
+  {
+   "index": 189,
+   "date": "2025-08-07",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0,
+    0.15479943024829937,
+    0.06281311669936901,
+    0.7823874530523316
+   ]
+  },
+  {
+   "index": 210,
+   "date": "2025-09-08",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0,
+    0.15848976786757235,
+    0.060000352246832686,
+    0.781509879885595
+   ]
+  },
+  {
+   "index": 231,
+   "date": "2025-10-07",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0,
+    0.05815439414640572,
+    0.3926643647541326,
+    0.5491812410994616
+   ]
+  },
+  {
+   "index": 252,
+   "date": "2025-11-05",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0,
+    0.06606949252167597,
+    0.45225764028407917,
+    0.4816728671942449
+   ]
+  },
+  {
+   "index": 273,
+   "date": "2025-12-05",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0.037746766537070514,
+    0.06686154959812274,
+    0.3487513226403428,
+    0.546640361224464
+   ]
+  },
+  {
+   "index": 294,
+   "date": "2026-01-07",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0.04057084377335464,
+    0.07252532641813277,
+    0.3176254489592866,
+    0.569278380849226
+   ]
+  },
+  {
+   "index": 315,
+   "date": "2026-02-06",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0.03685967867764998,
+    0.042071013523750846,
+    0.3027551353850028,
+    0.6183141724135963
+   ]
+  },
+  {
+   "index": 336,
+   "date": "2026-03-10",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0.05523802816251079,
+    0.036218212585111,
+    0.27321646910156006,
+    0.6353272901508181
+   ]
+  },
+  {
+   "index": 357,
+   "date": "2026-04-09",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0.08678922053365715,
+    0.036710318384946074,
+    0.16956469566662677,
+    0.70693576541477
+   ]
+  },
+  {
+   "index": 378,
+   "date": "2026-05-08",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0.06354359802707307,
+    0.04316210105168722,
+    0.15834907129648113,
+    0.7349452296247585
+   ]
+  },
+  {
+   "index": 399,
+   "date": "2026-06-09",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0.05865356170740969,
+    0.036960257457502414,
+    0.15908488019760125,
+    0.7453013006374867
+   ]
+  },
+  {
+   "index": 420,
+   "date": "2026-07-10",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0.04744997450682288,
+    0.04753989929250903,
+    0.1502000106271786,
+    0.7548101155734894
+   ]
+  },
+  {
+   "index": 441,
+   "date": "2026-08-10",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0.0221917622578515,
+    0.04119713352960736,
+    0.1324737462435501,
+    0.804137357968991
+   ]
+  },
+  {
+   "index": 462,
+   "date": "2026-09-09",
+   "status": "OK",
+   "optimizerStatus": "SUCCESS",
+   "weights": [
+    0.025654720044299174,
+    0.02736528546993733,
+    0.1798624022218122,
+    0.7671175922639513
+   ]
+  }
+ ],
+ "expected": {
+  "origins": [
+   {
+    "date": "2025-05-07",
+    "index": 126,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.0,
+     0.13031936051646067,
+     0.07308739178801714,
+     0.7965932476955221
+    ],
+    "realizedVol": 0.11931118700141453,
+    "turnover": null,
+    "hhi": 0.6568857048378938,
+    "driftedWeights": [
+     0.0,
+     0.14245604610145216,
+     0.07858754176453785,
+     0.7789564121340099
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.14675399365034106,
+    "ewTurnover": null,
+    "ewDriftedWeights": [
+     0.24958612952463458,
+     0.26072359654522353,
+     0.2564599968806703,
+     0.2332302770494717
+    ]
+   },
+   {
+    "date": "2025-06-06",
+    "index": 147,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     3.7007434154171876e-17,
+     0.1300849154179274,
+     0.06944057778268437,
+     0.8004745067993881
+    ],
+    "realizedVol": 0.10025252403751256,
+    "turnover": 0.02151809466537825,
+    "hhi": 0.6625035150978061,
+    "driftedWeights": [
+     3.731510742892255e-17,
+     0.13560359994728388,
+     0.07043627313722144,
+     0.7939601269154946
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.08704158275009165,
+    "ewTurnover": 0.017183593425893776,
+    "ewDriftedWeights": [
+     0.24854059264884076,
+     0.2569483828005555,
+     0.25002569982221867,
+     0.24448532472838502
+    ]
+   },
+   {
+    "date": "2025-07-09",
+    "index": 168,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.0,
+     0.13634332639761645,
+     0.07645504418914043,
+     0.7872016294132431
+    ],
+    "realizedVol": 0.08583008054552145,
+    "turnover": 0.006758497502251519,
+    "hhi": 0.6441212817859954,
+    "driftedWeights": [
+     0.0,
+     0.13930900504615495,
+     0.0765099111872016,
+     0.7841810837666433
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.08710311354678044,
+    "ewTurnover": 0.006974082622774186,
+    "ewDriftedWeights": [
+     0.254286043261418,
+     0.25241048287099743,
+     0.2472143273279525,
+     0.24608914653963204
+    ]
+   },
+   {
+    "date": "2025-08-07",
+    "index": 189,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.0,
+     0.15479943024829937,
+     0.06281311669936901,
+     0.7823874530523316
+    ],
+    "realizedVol": 0.09409897003019153,
+    "turnover": 0.015490425202144359,
+    "hhi": 0.640038477928401,
+    "driftedWeights": [
+     0.0,
+     0.1461138834271259,
+     0.06360850422701507,
+     0.790277612345859
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.10377809399674709,
+    "ewTurnover": 0.006696526132415448,
+    "ewDriftedWeights": [
+     0.2644960008958864,
+     0.23401432803107128,
+     0.25106441588788175,
+     0.2504252551851607
+    ]
+   },
+   {
+    "date": "2025-09-08",
+    "index": 210,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.0,
+     0.15848976786757235,
+     0.060000352246832686,
+     0.781509879885595
+    ],
+    "realizedVol": 0.05911069872890459,
+    "turnover": 0.01237588444044646,
+    "hhi": 0.639476741147258,
+    "driftedWeights": [
+     0.0,
+     0.165828579809767,
+     0.0615565208803761,
+     0.7726148993098569
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.07755226150159124,
+    "ewTurnover": 0.015985671968928764,
+    "ewDriftedWeights": [
+     0.2594943254733085,
+     0.2531297795686383,
+     0.24820204462301715,
+     0.23917385033503613
+    ]
+   },
+   {
+    "date": "2025-10-07",
+    "index": 231,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.0,
+     0.05815439414640572,
+     0.3926643647541326,
+     0.5491812410994616
+    ],
+    "realizedVol": 0.0677420707890857,
+    "turnover": 0.3311078438737565,
+    "hhi": 0.459167272481847,
+    "driftedWeights": [
+     0.0,
+     0.05618967068973213,
+     0.39693712571696627,
+     0.5468732035933016
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.11814702364728201,
+    "ewTurnover": 0.012624105041946748,
+    "ewDriftedWeights": [
+     0.2612681279311835,
+     0.24009401814982226,
+     0.25119305016303334,
+     0.24744480375596084
+    ]
+   },
+   {
+    "date": "2025-11-05",
+    "index": 252,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.0,
+     0.06606949252167597,
+     0.45225764028407917,
+     0.4816728671942449
+    ],
+    "realizedVol": 0.08954191908738766,
+    "turnover": 0.06520033639905673,
+    "hhi": 0.44091090202852,
+    "driftedWeights": [
+     0.0,
+     0.06306849374573391,
+     0.45858373657558066,
+     0.4783477696786854
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.10423521889042715,
+    "ewTurnover": 0.01246117809421686,
+    "ewDriftedWeights": [
+     0.25878840098897615,
+     0.23890106949233153,
+     0.2537694522532557,
+     0.2485410772654366
+    ]
+   },
+   {
+    "date": "2025-12-05",
+    "index": 273,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.037746766537070514,
+     0.06686154959812274,
+     0.3487513226403428,
+     0.546640361224464
+    ],
+    "realizedVol": 0.06219344482461319,
+    "turnover": 0.1098324139352379,
+    "hhi": 0.4263384547616673,
+    "driftedWeights": [
+     0.035348768200138506,
+     0.06709450279967882,
+     0.3517261507439326,
+     0.54583057825625
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.06357506374773561,
+    "ewTurnover": 0.012557853242231867,
+    "ewDriftedWeights": [
+     0.2372613255427568,
+     0.2542394405262994,
+     0.25551783484096946,
+     0.25298139908997436
+    ]
+   },
+   {
+    "date": "2026-01-07",
+    "index": 294,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.04057084377335464,
+     0.07252532641813277,
+     0.3176254489592866,
+     0.569278380849226
+    ],
+    "realizedVol": 0.08738555597298509,
+    "turnover": 0.034100701784646005,
+    "hhi": 0.4318697170654434,
+    "driftedWeights": [
+     0.04381298220570751,
+     0.060827070997292405,
+     0.32155149282354195,
+     0.5738084539734581
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.15035146964294271,
+    "ewTurnover": 0.012738674457243193,
+    "ewDriftedWeights": [
+     0.2741638937016429,
+     0.21292600045703852,
+     0.2570139655035201,
+     0.2558961403377985
+    ]
+   },
+   {
+    "date": "2026-02-06",
+    "index": 315,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.03685967867764998,
+     0.042071013523750846,
+     0.3027551353850028,
+     0.6183141724135963
+    ],
+    "realizedVol": 0.06851269464729007,
+    "turnover": 0.0445057184401382,
+    "hhi": 0.4771016939006371,
+    "driftedWeights": [
+     0.03465387171439865,
+     0.0426610110041146,
+     0.2975989545419495,
+     0.6250861627395372
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.11014491256531005,
+    "ewTurnover": 0.037073999542961505,
+    "ewDriftedWeights": [
+     0.23812876365736033,
+     0.2568383123253459,
+     0.24897258102307426,
+     0.25606034299421954
+    ]
+   },
+   {
+    "date": "2026-03-10",
+    "index": 336,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.05523802816251079,
+     0.036218212585111,
+     0.27321646910156006,
+     0.6353272901508181
+    ],
+    "realizedVol": 0.12641572864374293,
+    "turnover": 0.03082528385939306,
+    "hhi": 0.48265100327684823,
+    "driftedWeights": [
+     0.0559073175615363,
+     0.03374776953050161,
+     0.2780040580341881,
+     0.632340854873774
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.1591686378000261,
+    "ewTurnover": 0.01289865531956541,
+    "ewDriftedWeights": [
+     0.2557962595842202,
+     0.23549503898359564,
+     0.25716269146552206,
+     0.25154600996666215
+    ]
+   },
+   {
+    "date": "2026-04-09",
+    "index": 357,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.08678922053365715,
+     0.036710318384946074,
+     0.16956469566662677,
+     0.70693576541477
+    ],
+    "realizedVol": 0.08703657669735441,
+    "turnover": 0.10843936236756131,
+    "hhi": 0.5373903787158464,
+    "driftedWeights": [
+     0.09539844984793605,
+     0.039874600983249416,
+     0.17957322661349798,
+     0.6851537225553166
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.13639355104598824,
+    "ewTurnover": 0.014504961016404389,
+    "ewDriftedWeights": [
+     0.26086848354993314,
+     0.25778300548161553,
+     0.25133457413081095,
+     0.23001393683764043
+    ]
+   },
+   {
+    "date": "2026-05-08",
+    "index": 378,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.06354359802707307,
+     0.04316210105168722,
+     0.15834907129648113,
+     0.7349452296247585
+    ],
+    "realizedVol": 0.08824339399228649,
+    "turnover": 0.053079007137879775,
+    "hhi": 0.5711196747460694,
+    "driftedWeights": [
+     0.06358806721975664,
+     0.04237407551503407,
+     0.15984697838080694,
+     0.7341908788844024
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.1317265521388383,
+    "ewTurnover": 0.019986063162359596,
+    "ewDriftedWeights": [
+     0.25074693462302833,
+     0.24599680644241959,
+     0.2529418674322825,
+     0.2503143915022696
+    ]
+   },
+   {
+    "date": "2026-06-09",
+    "index": 399,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.05865356170740969,
+     0.036960257457502414,
+     0.15908488019760125,
+     0.7453013006374867
+    ],
+    "realizedVol": 0.08680087400591577,
+    "turnover": 0.011110421753084295,
+    "hhi": 0.5855883287717042,
+    "driftedWeights": [
+     0.06355888575414864,
+     0.03523003452135157,
+     0.1627051791427488,
+     0.7385059005817511
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.16056222634983458,
+    "ewTurnover": 0.004003193557580401,
+    "ewDriftedWeights": [
+     0.26753321102478894,
+     0.23532815919728223,
+     0.2525040154117799,
+     0.24463461436614886
+    ]
+   },
+   {
+    "date": "2026-07-10",
+    "index": 420,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.04744997450682288,
+     0.04753989929250903,
+     0.1502000106271786,
+     0.7548101155734894
+    ],
+    "realizedVol": 0.09584857171704372,
+    "turnover": 0.02861407976289584,
+    "hhi": 0.5968098958699091,
+    "driftedWeights": [
+     0.04657706747865471,
+     0.06272739314133706,
+     0.15442536275213625,
+     0.736270176627872
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.18922439020966256,
+    "ewTurnover": 0.020037226436568883,
+    "ewDriftedWeights": [
+     0.22803379173065264,
+     0.30652226950545913,
+     0.23884255994024908,
+     0.22660137882363912
+    ]
+   },
+   {
+    "date": "2026-08-10",
+    "index": 441,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.0221917622578515,
+     0.04119713352960736,
+     0.1324737462435501,
+     0.804137357968991
+    ],
+    "realizedVol": 0.09253719744311625,
+    "turnover": 0.06786718134111905,
+    "hhi": 0.666375862048315,
+    "driftedWeights": [
+     0.022832024915756272,
+     0.0402542552738681,
+     0.1314035573923737,
+     0.8055101624180019
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.1170518666734146,
+    "ewTurnover": 0.05652226950545915,
+    "ewDriftedWeights": [
+     0.2572390118645899,
+     0.24430310756548076,
+     0.24800560654893866,
+     0.2504522740209907
+    ]
+   },
+   {
+    "date": "2026-09-09",
+    "index": 462,
+    "status": "OK",
+    "optimizerStatus": "SUCCESS",
+    "portfolioAction": "REBALANCED",
+    "blockOutcome": "COMPLETED",
+    "weights": [
+     0.025654720044299174,
+     0.02736528546993733,
+     0.1798624022218122,
+     0.7671175922639513
+    ],
+    "realizedVol": 0.09732729186023902,
+    "turnover": 0.051281539957981404,
+    "hhi": 0.6222269076032453,
+    "driftedWeights": [
+     0.028544205463080587,
+     0.029980322550902622,
+     0.18818015339170094,
+     0.7532953185943159
+    ],
+    "ewAction": "REBALANCED",
+    "ewBlockOutcome": "COMPLETED",
+    "ewRealizedVol": 0.1119178917715613,
+    "ewTurnover": 0.007691285885580587,
+    "ewDriftedWeights": [
+     0.2626346355428175,
+     0.25860542911591866,
+     0.24696462447441073,
+     0.23179531086685315
+    ]
+   }
+  ],
+  "summary": {
+   "origins": 17,
+   "converged": 17,
+   "failed": 0,
+   "gmvMeanRealizedVol": 0.08871698706027088,
+   "ewMeanRealizedVol": 0.12086634411344557,
+   "volRatio": 0.7340090222055596,
+   "gmvMeanHhi": 0.5612103418863181,
+   "gmvMeanTargetWeightChange": 0.058000289227528826,
+   "gmvActualTurnover": {
+    "mean": 0.06200667452643567,
+    "median": 0.0393032101123921,
+    "min": 0.006758497502251519,
+    "max": 0.3311078438737565,
+    "n": 16
+   },
+   "ewActualTurnover": {
+    "mean": 0.016871208713258173,
+    "median": 0.012818664888404302,
+    "min": 0.004003193557580401,
+    "max": 0.05652226950545915,
+    "n": 16
+   },
+   "gmv": {
+    "scheduled": 17,
+    "completed": 17,
+    "insolvent": 0,
+    "numericallyUnstable": 0,
+    "noPortfolio": 0,
+    "terminated": 0,
+    "rebalanced": 17,
+    "held": 0,
+    "volBlocks": 17,
+    "meanRealizedVol": 0.08871698706027088,
+    "meanRealizedVolN": 17,
+    "terminalEvent": null
+   },
+   "ew": {
+    "scheduled": 17,
+    "completed": 17,
+    "insolvent": 0,
+    "numericallyUnstable": 0,
+    "noPortfolio": 0,
+    "terminated": 0,
+    "rebalanced": 17,
+    "held": 0,
+    "volBlocks": 17,
+    "meanRealizedVol": 0.12086634411344557,
+    "meanRealizedVolN": 17,
+    "terminalEvent": null
+   },
+   "matched": {
+    "blocks": 17,
+    "gmvMeanRealizedVol": 0.08871698706027088,
+    "ewMeanRealizedVol": 0.12086634411344557,
+    "volRatio": 0.7340090222055596,
+    "preTerminalEventOnly": false
+   }
+  }
+ }
+}
