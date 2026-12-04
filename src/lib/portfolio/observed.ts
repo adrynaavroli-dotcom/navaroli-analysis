@@ -16,6 +16,7 @@ export interface Por001Snapshot {
 }
 
 export interface Por001ObservedRecord {
+  schemaVersion: 'por001.observed.v2';
   dataType: 'OBSERVED MARKET DATA';
   snapshot: {
     path: string; extractedAt: string; provider: string; tickers: string[];
@@ -29,8 +30,27 @@ export interface Por001ObservedRecord {
   runtimeMs: number;
 }
 
+export interface CanonicalScheduleEntry {
+  index: number;
+  date: string;
+  status: string;
+  optimizerStatus: string;
+  weights: number[] | null;
+}
+
+export const POR001_OBSERVED_SCHEMA_VERSION = 'por001.observed.v2' as const;
 export const POR001_SNAPSHOT_PATH = 'src/lib/validation/fixtures/por001-snapshot.json';
 const MIN_ORIGINS = 5;
+
+export function extractCanonicalSchedule(outcome: WalkForwardResult): CanonicalScheduleEntry[] {
+  return outcome.origins.map((o) => ({
+    index: o.index,
+    date: o.date,
+    status: o.status,
+    optimizerStatus: o.optimizerStatus,
+    weights: o.weights ? [...o.weights] : null,
+  }));
+}
 
 export function runObservedWalkForward(snap: Por001Snapshot, implementationVersion: string): Por001ObservedRecord {
   const t0 = performance.now();
@@ -41,6 +61,7 @@ export function runObservedWalkForward(snap: Por001Snapshot, implementationVersi
   const outcome = walkForward(rets, DEFAULT_WALKFORWARD);
   const first = snap.series[snap.meta.tickers[0]];
   return {
+    schemaVersion: POR001_OBSERVED_SCHEMA_VERSION,
     dataType: 'OBSERVED MARKET DATA',
     snapshot: {
       path: POR001_SNAPSHOT_PATH,
