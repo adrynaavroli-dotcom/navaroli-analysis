@@ -171,17 +171,23 @@ def validate_schedule(
                 f"schedule={date!r}, aligned_prices={aligned_dates[price_start_idx]!r}"
             )
         opt_status = item.get("optimizerStatus")
-        if opt_status not in ("SUCCESS", "FAILED"):
+        # Canonical TypeScript WalkForwardOrigin.optimizerStatus is SUCCESS | FAILURE.
+        # Do not alias FAILED or other labels: schedule identity depends on the exact contract.
+        if opt_status not in ("SUCCESS", "FAILURE"):
             raise ValueError(f"Schedule[{pos}].optimizerStatus invalid: {opt_status!r}")
         weights = item.get("weights")
         if opt_status == "SUCCESS":
+            # After a terminal event TypeScript still reports optimizer diagnostics
+            # (SUCCESS/FAILURE), but deliberately exposes no target weights.
+            if weights is None:
+                continue
             if not isinstance(weights, list) or len(weights) != n_assets:
                 raise ValueError(f"Schedule[{pos}].weights must have length {n_assets}")
             if not all(_is_valid_number(w) for w in weights):
                 raise ValueError(f"Schedule[{pos}].weights contains non-finite value")
         else:
             if weights is not None:
-                raise ValueError(f"Schedule[{pos}].weights must be null when optimizerStatus=FAILED")
+                raise ValueError(f"Schedule[{pos}].weights must be null when optimizerStatus=FAILURE")
 
 
 def compare_schedules(
@@ -458,6 +464,10 @@ def evaluate_walkforward_physical_units(
         if gmv_terminated:
             gmv_action = "TERMINATED"
             gmv_outcome = "TERMINATED"
+        elif opt_status == "SUCCESS" and target_w is None:
+            raise ValueError(
+                f"Schedule origin {ret_idx}: SUCCESS weights may be null only after a GMV terminal event"
+            )
         elif opt_status == "SUCCESS" and target_w is not None:
             out_weights = [float(w) for w in target_w]
             gmv_action = "REBALANCED"
@@ -826,7 +836,24 @@ def verify_fixture_readonly(
     }
 
     if live_schedule is not None:
-        validate_schedule(live_schedule, tickers, aligned_dates, rebalance)
+        try:
+            validate_schedule(live_schedule, tickers, aligned_dates, rebalance)
+        except ValueError as exc:
+            # Malformed live input is still a schedule-gate failure: never fall
+            # through to physical-units performance evaluation.
+            return False, [str(exc)], {
+                "stage": "schedule_gate",
+                "snapshotSha256": snap_sha,
+                "calendarSha256": cal_sha,
+                "scheduleSha256": frozen_sched_sha,
+                "scheduleGate": {
+                    "mode": "live-vs-frozen",
+                    "frozenScheduleSha256": frozen_sched_sha,
+                    "liveScheduleSha256": None,
+                    "maxWeightAbsError": 0.0,
+                    "requireExactHash": require_exact_schedule_hash,
+                },
+            }
         w_tol = float(fixture["tolerances"]["scheduleWeightAbs"])
         s_ok, s_errs, max_w_err, live_sha, _ = compare_schedules(
             live_schedule, fixture["schedule"], weight_tol=w_tol, require_exact_hash=require_exact_schedule_hash
