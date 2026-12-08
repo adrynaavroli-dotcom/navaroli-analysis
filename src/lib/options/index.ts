@@ -37,7 +37,35 @@ export interface ValuationOutput {
   models: Record<string, ModelResult>;
 }
 
+export function validateOptionInputs(inputs: OptionInputs): string | null {
+  const {
+    spotPrice,
+    strikePrice,
+    riskFreeRate,
+    dividendYield,
+    volatility,
+    timeToExpiry,
+    exerciseStyle,
+    binomialSteps,
+    monteCarloSims,
+  } = inputs;
+
+  if (!Number.isFinite(spotPrice) || spotPrice <= 0) return 'Spot price must be a finite positive number.';
+  if (!Number.isFinite(strikePrice) || strikePrice <= 0) return 'Strike price must be a finite positive number.';
+  if (!Number.isFinite(riskFreeRate)) return 'Risk-free rate must be a finite number.';
+  if (!Number.isFinite(dividendYield)) return 'Dividend yield must be a finite number.';
+  if (!Number.isFinite(volatility) || volatility <= 0) return 'Volatility must be a finite positive number.';
+  if (!Number.isFinite(timeToExpiry) || timeToExpiry <= 0) return 'Time to expiry must be a finite positive number.';
+  if (exerciseStyle !== 'european' && exerciseStyle !== 'american') return 'Exercise style must be European or American.';
+  if (!Number.isSafeInteger(binomialSteps) || binomialSteps <= 0) return 'Binomial steps must be a positive integer.';
+  if (!Number.isSafeInteger(monteCarloSims) || monteCarloSims < 2) return 'Monte Carlo simulations must be an integer of at least 2.';
+  return null;
+}
+
 export function computeValuations(inputs: OptionInputs): ValuationOutput {
+  const inputError = validateOptionInputs(inputs);
+  if (inputError) throw new Error(inputError);
+
   const { spotPrice: s, strikePrice: k, riskFreeRate: r, dividendYield: q, volatility: sigma, timeToExpiry: t, exerciseStyle, binomialSteps, monteCarloSims } = inputs;
 
   const isAmerican = exerciseStyle === 'american';

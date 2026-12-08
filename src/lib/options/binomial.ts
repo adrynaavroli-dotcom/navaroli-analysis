@@ -7,10 +7,13 @@ export function binomialOptionPrices(
   s: number, k: number, r: number, q: number,
   sigma: number, t: number, steps: number = 500, american: boolean = true
 ): { call: number; put: number } {
+  if (![s, k, r, q, sigma, t].every(Number.isFinite)) throw new Error('All option inputs must be finite numbers.');
+  if (![s, k, r, q, sigma, t].every(Number.isFinite)) throw new Error('All option inputs must be finite numbers.');
   if (s <= 0 || k <= 0) throw new Error('S and K must be > 0');
   if (sigma <= 0) throw new Error('Volatility must be > 0');
   if (t <= 0) throw new Error('Time to expiry must be > 0');
-  if (steps <= 0) throw new Error('Steps must be > 0');
+  if (!Number.isSafeInteger(steps) || steps <= 0) throw new Error('Steps must be a positive safe integer.');
+  if (!Number.isSafeInteger(steps) || steps <= 0) throw new Error('Steps must be a positive safe integer.');
 
   const dt = t / steps;
   const up = Math.exp(sigma * Math.sqrt(dt));
@@ -18,7 +21,7 @@ export function binomialOptionPrices(
   const growth = Math.exp((r - q) * dt);
   const probability = (growth - down) / (up - down);
 
-  if (probability <= 0 || probability >= 1) throw new Error('Invalid parameters for binomial tree');
+  if (!Number.isFinite(probability) || probability <= 0 || probability >= 1) throw new Error('Invalid parameters for binomial tree: risk-neutral probability must be between 0 and 1.');
 
   const discount = Math.exp(-r * dt);
   const callValues = new Float64Array(steps + 1);
@@ -68,6 +71,7 @@ export function buildTreeLevels(
   const down = 1.0 / up;
   const growth = Math.exp((r - q) * dt);
   const probability = (growth - down) / (up - down);
+  if (!Number.isFinite(probability) || probability <= 0 || probability >= 1) throw new Error('Invalid parameters for binomial tree: risk-neutral probability must be between 0 and 1.');
   const discount = Math.exp(-r * dt);
 
   // Build stock price levels

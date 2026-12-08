@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine } from 'recharts';
+import { CorrelationMethodology } from '@/components/methodology/CorrelationMethodology';
 import { Header } from '@/components/layout/Header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -155,6 +156,7 @@ export default function CorrelationAnalytics() {
             {N > 0 && <p className="text-xs text-muted-foreground">Educational analytics on free, unofficial data. Sample estimates are noisy for short windows; correlation measures linear co-movement only.</p>}
           </>
         )}
+        <CorrelationMethodology />
       </main>
     </div>
   );
