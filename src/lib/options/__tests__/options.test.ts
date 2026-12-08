@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   binomialOptionPrices,
+  buildTreeLevels,
   bsCallPrice,
   bsGreeks,
   bsPutPrice,
@@ -96,6 +97,11 @@ describe('CRR binomial tree', () => {
   it('rejects invalid probabilities and fractional step counts', () => {
     expect(() => binomialOptionPrices(100, 100, -1, 0, 0.01, 1, 1, false)).toThrow(/probability/);
     expect(() => binomialOptionPrices(100, 100, 0.05, 0, 0.2, 1, 10.5, false)).toThrow(/integer/);
+  });
+
+  it('validates display-tree inputs and step counts', () => {
+    expect(() => buildTreeLevels(100, 100, 0.05, 0, 0.2, 1, 2.5, false)).toThrow(/integer/);
+    expect(() => buildTreeLevels(100, 100, -1, 0, 0.01, 1, 1, false)).toThrow(/probability/);
   });
 });
 

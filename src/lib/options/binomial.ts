@@ -8,11 +8,9 @@ export function binomialOptionPrices(
   sigma: number, t: number, steps: number = 500, american: boolean = true
 ): { call: number; put: number } {
   if (![s, k, r, q, sigma, t].every(Number.isFinite)) throw new Error('All option inputs must be finite numbers.');
-  if (![s, k, r, q, sigma, t].every(Number.isFinite)) throw new Error('All option inputs must be finite numbers.');
   if (s <= 0 || k <= 0) throw new Error('S and K must be > 0');
   if (sigma <= 0) throw new Error('Volatility must be > 0');
   if (t <= 0) throw new Error('Time to expiry must be > 0');
-  if (!Number.isSafeInteger(steps) || steps <= 0) throw new Error('Steps must be a positive safe integer.');
   if (!Number.isSafeInteger(steps) || steps <= 0) throw new Error('Steps must be a positive safe integer.');
 
   const dt = t / steps;
@@ -62,9 +60,11 @@ export function buildTreeLevels(
   s: number, k: number, r: number, q: number,
   sigma: number, t: number, steps: number = 6, american: boolean = true
 ): TreeNode[][] {
+  if (![s, k, r, q, sigma, t].every(Number.isFinite)) throw new Error('All option inputs must be finite numbers.');
   if (s <= 0 || k <= 0) throw new Error('S and K must be > 0');
   if (sigma <= 0) throw new Error('Volatility must be > 0');
   if (t <= 0) throw new Error('Time to expiry must be > 0');
+  if (!Number.isSafeInteger(steps) || steps <= 0) throw new Error('Steps must be a positive safe integer.');
 
   const dt = t / steps;
   const up = Math.exp(sigma * Math.sqrt(dt));
