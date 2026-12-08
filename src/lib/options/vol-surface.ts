@@ -64,7 +64,8 @@ export function impliedVolatility(
   tol = 1e-6,
   maxIter = 100,
 ): number | null {
-  if (!(marketPrice > 0) || !(s > 0) || !(k > 0) || !(t > 0)) return null;
+  if (![marketPrice, s, k, r, q, t, tol, maxIter].every(Number.isFinite)) return null;
+  if (!(marketPrice > 0) || !(s > 0) || !(k > 0) || !(t > 0) || !(tol > 0) || !Number.isSafeInteger(maxIter) || maxIter <= 0) return null;
 
   const intrinsic = type === 'call'
     ? Math.max(s * Math.exp(-q * t) - k * Math.exp(-r * t), 0)
@@ -142,7 +143,8 @@ export function buildVolSurface(quotes: SurfaceQuote[], opts: BuildSurfaceOption
   const gridSize = opts.gridSize ?? 40;
   const moneynessRange = opts.moneynessRange ?? 0.6;
 
-  if (!(spot > 0) || quotes.length === 0) return null;
+  if (![spot, r, q, gridSize, moneynessRange].every(Number.isFinite)) return null;
+  if (!(spot > 0) || !Number.isSafeInteger(gridSize) || gridSize < 2 || !(moneynessRange > 0) || quotes.length === 0) return null;
 
   // Group by expiration
   const byExpiry = new Map<string, SurfaceQuote[]>();

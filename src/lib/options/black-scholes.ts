@@ -18,6 +18,12 @@ function normPdf(x: number): number {
 }
 
 function d1(s: number, k: number, r: number, q: number, sigma: number, t: number): number {
+  if (![s, k, r, q, sigma, t].every(Number.isFinite)) {
+    throw new Error('All Black-Scholes inputs must be finite numbers.');
+  }
+  if (s <= 0 || k <= 0 || sigma <= 0 || t <= 0) {
+    throw new Error('S, K, volatility and time to expiry must be positive.');
+  }
   return (Math.log(s / k) + (r - q + 0.5 * sigma ** 2) * t) / (sigma * Math.sqrt(t));
 }
 

@@ -15,9 +15,11 @@ import { SensitivityChart } from '@/components/options/SensitivityChart';
 import { BinomialTreeChart } from '@/components/options/BinomialTreeChart';
 import { PayoffDiagram } from '@/components/options/PayoffDiagram';
 import { VolatilitySurface } from '@/components/options/VolatilitySurface';
+import { OptionsPricingMethodology } from '@/components/methodology/OptionsPricingMethodology';
 import { AssetTypeSelector, inferExerciseStyle, type AssetType } from '@/components/options/AssetTypeSelector';
 import {
   computeValuations,
+  validateOptionInputs,
   bsGreeks,
   DEFAULT_BINOMIAL_STEPS,
   DEFAULT_MC_SIMULATIONS,
@@ -54,6 +56,7 @@ export default function OptionsPricing() {
 
   const [result, setResult] = useState<ValuationOutput | null>(null);
   const [greeks, setGreeks] = useState<OptionGreeks | null>(null);
+  const [calculationError, setCalculationError] = useState('');
   const [computing, setComputing] = useState(false);
   const [autoFetching, setAutoFetching] = useState(false);
   const [ticker, setTicker] = useState('');
@@ -64,42 +67,50 @@ export default function OptionsPricing() {
   const calculateTimeToExpiry = (dateStr: string): number => {
     if (!dateStr) return 0;
     const expiry = new Date(dateStr);
+    if (!Number.isFinite(expiry.getTime())) return Number.NaN;
     const now = new Date();
     const days = (expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
     return Math.max(days / 365, 0);
   };
 
   const handleCompute = useCallback(() => {
-    const s = parseFloat(inputs.spotPrice);
-    const k = parseFloat(inputs.strikePrice);
-    const r = parseFloat(inputs.riskFreeRate) / 100;
-    const q = parseFloat(inputs.dividendYield) / 100;
-    const sigma = parseFloat(inputs.volatility) / 100;
+    const parseInput = (value: string) => value.trim() === '' ? Number.NaN : Number(value);
+    const s = parseInput(inputs.spotPrice);
+    const k = parseInput(inputs.strikePrice);
+    const r = parseInput(inputs.riskFreeRate) / 100;
+    const q = parseInput(inputs.dividendYield) / 100;
+    const sigma = parseInput(inputs.volatility) / 100;
     const t = inputs.expiryDate ? calculateTimeToExpiry(inputs.expiryDate) : 0.25;
+    const binomialSteps = inputs.binomialSteps.trim() === '' ? DEFAULT_BINOMIAL_STEPS : parseInput(inputs.binomialSteps);
+    const monteCarloSims = inputs.monteCarloSims.trim() === '' ? DEFAULT_MC_SIMULATIONS : parseInput(inputs.monteCarloSims);
 
-    if (isNaN(s) || isNaN(k) || isNaN(r) || isNaN(sigma) || s <= 0 || k <= 0 || sigma <= 0 || t <= 0) {
+    const optionInputs: OptionInputs = {
+      spotPrice: s, strikePrice: k, riskFreeRate: r, dividendYield: q,
+      volatility: sigma, timeToExpiry: t,
+      exerciseStyle: inputs.exerciseStyle,
+      binomialSteps,
+      monteCarloSims,
+    };
+    const validationError = validateOptionInputs(optionInputs);
+    if (validationError) {
+      setCalculationError(validationError);
       return;
     }
 
+    setCalculationError('');
     setComputing(true);
-    // Use setTimeout to avoid blocking UI during Monte Carlo
+    // A short scheduling delay lets the busy state paint before the synchronous calculations.
     setTimeout(() => {
       try {
-        const optionInputs: OptionInputs = {
-          spotPrice: s, strikePrice: k, riskFreeRate: r, dividendYield: q,
-          volatility: sigma, timeToExpiry: t,
-          exerciseStyle: inputs.exerciseStyle,
-          binomialSteps: parseInt(inputs.binomialSteps) || DEFAULT_BINOMIAL_STEPS,
-          monteCarloSims: parseInt(inputs.monteCarloSims) || DEFAULT_MC_SIMULATIONS,
-        };
         const val = computeValuations(optionInputs);
         const gr = bsGreeks(s, k, r, q, sigma, t);
         setResult(val);
         setGreeks(gr);
       } catch (e) {
-        console.error('Computation error:', e);
+        setCalculationError(e instanceof Error ? e.message : 'Option pricing failed. Check the inputs and try again.');
+      } finally {
+        setComputing(false);
       }
-      setComputing(false);
     }, 50);
   }, [inputs]);
 
@@ -130,6 +141,7 @@ export default function OptionsPricing() {
 
   const updateInput = (key: string, value: string) => {
     setInputs(prev => ({ ...prev, [key]: value }));
+    setCalculationError('');
   };
 
   const effectiveModel = result?.models[result.effectiveMethod];
@@ -300,6 +312,9 @@ export default function OptionsPricing() {
                 <Button onClick={handleCompute} className="w-full" disabled={computing}>
                   {computing ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Computing...</> : <><Calculator className="h-4 w-4 mr-2" /> Calculate</>}
                 </Button>
+                {calculationError && (
+                  <p role="alert" className="text-sm text-destructive">{calculationError}</p>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -535,6 +550,7 @@ export default function OptionsPricing() {
             )}
           </div>
         </div>
+        <OptionsPricingMethodology />
       </main>
 
       <MarketDataPanel

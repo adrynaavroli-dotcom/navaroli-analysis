@@ -67,3 +67,10 @@
 - [ ] Platform checks (Lovable workspace members, GitHub collaborators/branch protection, 2FA) — user action
 
 - POR-001 F0 (2026-11-21): buy-and-hold simple returns + actual one-way turnover implemented (@1.1.0), evidence regenerated, Vitest 293/293. CI on final SHA pending separate authorisation. F1 (/projects) not started.
+
+# Reusable methodology — isolated release candidate (2026-12-08)
+- [x] Move shared MethodologySection and Volatility / Correlation methodology to a branch based on main.
+- [x] Add Options Pricing methodology page panel and technical specification.
+- [x] Add strict option-input validation, visible calculator errors and deterministic core option tests.
+- [ ] Verify TypeScript, full Vitest, production build and browser layouts on this branch via GitHub Actions / review.
+- [ ] Review complete diff and independent benchmark gaps before merge. Nothing in this branch is deployed.

@@ -15,6 +15,14 @@ export function mcEuropeanPrices(
   s: number, k: number, r: number, q: number,
   sigma: number, t: number, simulations: number = 25000
 ): { call: number; put: number } {
+  if (![s, k, r, q, sigma, t].every(Number.isFinite)) throw new Error('All option inputs must be finite numbers.');
+  if (s <= 0 || k <= 0) throw new Error('S and K must be > 0');
+  if (sigma <= 0) throw new Error('Volatility must be > 0');
+  if (t <= 0) throw new Error('Time to expiry must be > 0');
+  if (!Number.isSafeInteger(simulations) || simulations < 2) {
+    throw new Error('Monte Carlo simulations must be an integer of at least 2.');
+  }
+
   const drift = (r - q - 0.5 * sigma * sigma) * t;
   const diffusion = sigma * Math.sqrt(t);
   const discount = Math.exp(-r * t);
