@@ -103,3 +103,8 @@
 
 The observed baseline contains 17 scheduled/successful optimizer origins, 17 matched finite-volatility blocks and 16 actual GMV turnover observations. Observed mean realized volatility is 8.8717% for GMV and 12.0866% for equal weight; this is descriptive output for one frozen four-asset price snapshot, not an outperformance claim or forecast. Prices are split-adjusted but not dividend-adjusted; transaction costs are excluded. The independent Python implementation validates performance conditional on the frozen TypeScript optimizer schedule and weights; it does not independently validate optimizer weight generation.
 
+
+# Reusable methodology — initial presentation step
+- [x] Shared eight-heading methodology with explicit missing documentation
+- [x] Preserve Volatility text and expose Correlation documentation from existing sources
+- [x] Check expansion/collapse in the running app and automatic typecheck
