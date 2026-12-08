@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "description": "Fixed European BSM scenarios used to compare Navaroli Analysis with an independent Python implementation. Rates and dividend yields are continuously compounded annual decimals; volatility is annualized decimal; time is in years.",
+  "scenarios": [
+    {
+      "id": "hull-example-15-6",
+      "referenceCase": "Upstream R1 test case (Hull Example 15.6)",
+      "optionTypes": ["call", "put"],
+      "inputs": { "spot": 42.0, "strike": 40.0, "timeToExpiry": 0.5, "riskFreeRate": 0.10, "dividendYield": 0.0, "volatility": 0.20 }
+    },
+    {
+      "id": "haug-put-2007",
+      "referenceCase": "Upstream R2 test case (Haug, 2007)",
+      "optionTypes": ["call", "put"],
+      "inputs": { "spot": 100.0, "strike": 95.0, "timeToExpiry": 0.5, "riskFreeRate": 0.10, "dividendYield": 0.05, "volatility": 0.20 }
+    },
+    {
+      "id": "haug-call-2007",
+      "referenceCase": "Upstream R3 test case (Haug, 2007; upstream note says printed value not yet checked in the book)",
+      "optionTypes": ["call", "put"],
+      "inputs": { "spot": 60.0, "strike": 65.0, "timeToExpiry": 0.25, "riskFreeRate": 0.08, "dividendYield": 0.0, "volatility": 0.30 }
+    },
+    {
+      "id": "atm-with-dividend",
+      "referenceCase": "Navaroli supplementary scenario",
+      "optionTypes": ["call", "put"],
+      "inputs": { "spot": 100.0, "strike": 100.0, "timeToExpiry": 1.0, "riskFreeRate": 0.05, "dividendYield": 0.02, "volatility": 0.25 }
+    },
+    {
+      "id": "otm-call-long-dated",
+      "referenceCase": "Navaroli supplementary scenario",
+      "optionTypes": ["call", "put"],
+      "inputs": { "spot": 100.0, "strike": 120.0, "timeToExpiry": 2.0, "riskFreeRate": 0.03, "dividendYield": 0.01, "volatility": 0.40 }
+    },
+    {
+      "id": "itm-put-with-dividend",
+      "referenceCase": "Navaroli supplementary scenario",
+      "optionTypes": ["call", "put"],
+      "inputs": { "spot": 100.0, "strike": 110.0, "timeToExpiry": 0.75, "riskFreeRate": 0.04, "dividendYield": 0.015, "volatility": 0.30 }
+    }
+  ]
+}
