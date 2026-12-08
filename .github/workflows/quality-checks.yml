@@ -147,7 +147,7 @@ jobs:
         run: bash validation/fnd001/ci/start-stack.sh
       - name: D5 simulation (mocks, chain, guard/tests fail before, D5, guard 0, tests, T1–T33, probes, idempotence)
         run: bash validation/security/d5/run-d5-simulation.sh d5-evidence 2>&1 | tee d5-simulation.txt; exit ${PIPESTATUS[0]}
-      - name: T20/T21 with real Auth users and JWTs through the REST API after D5
+      - name: T20/T21 with real JWTs through the REST API after D5
         if: ${{ !cancelled() }}
         run: |
           sleep 3
