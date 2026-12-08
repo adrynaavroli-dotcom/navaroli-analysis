@@ -108,3 +108,8 @@ The observed baseline contains 17 scheduled/successful optimizer origins, 17 mat
 - [x] Shared eight-heading methodology with explicit missing documentation
 - [x] Preserve Volatility text and expose Correlation documentation from existing sources
 - [x] Check expansion/collapse in the running app and automatic typecheck
+
+# Reusable methodology — Options Pricing
+- [x] Technical source document docs/quant/options-pricing.md (implementation as coded; gaps listed)
+- [x] Methodology section at the bottom of Options Pricing, text aligned with the document
+- [ ] Typecheck, build and browser check (desktop and phone)
