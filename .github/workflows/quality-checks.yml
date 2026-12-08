@@ -55,6 +55,26 @@ jobs:
       - name: Production build (no deployment)
         if: ${{ !cancelled() }}
         run: bun run build
+  options-reference:
+    name: Options Pricing independent BSM, Greeks and IV benchmark
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned independent reference
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy==2.2.6 scipy==1.15.3 mpmath==1.3.0
+          python -m pip install --no-deps "git+https://github.com/anamankev/options-pricing-engine@9afe48b5f71335102d30151f3c53fc190761823f"
+      - name: Generate external reference fixture
+        run: python validation/python/generate_options_reference.py --output "$RUNNER_TEMP/options-reference.json"
+      - name: Compare Navaroli with the external reference
+        run: bun validation/run-options-reference.ts "$RUNNER_TEMP/options-reference.json"
   fnd001-db:
     name: FND-001 M1.1 database and access tests (ephemeral Supabase stack)
     # Isolated by construction: a throwaway Supabase stack inside the runner. No
@@ -127,7 +147,7 @@ jobs:
         run: bash validation/fnd001/ci/start-stack.sh
       - name: D5 simulation (mocks, chain, guard/tests fail before, D5, guard 0, tests, T1–T33, probes, idempotence)
         run: bash validation/security/d5/run-d5-simulation.sh d5-evidence 2>&1 | tee d5-simulation.txt; exit ${PIPESTATUS[0]}
-      - name: T20/T21 with real JWTs through the REST API after D5
+      - name: T20/T21 with real Auth users and JWTs through the REST API after D5
         if: ${{ !cancelled() }}
         run: |
           sleep 3
