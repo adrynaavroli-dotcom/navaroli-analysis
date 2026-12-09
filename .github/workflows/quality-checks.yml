@@ -75,6 +75,26 @@ jobs:
         run: python validation/python/generate_options_reference.py --output "$RUNNER_TEMP/options-reference.json"
       - name: Compare Navaroli with the external reference
         run: bun validation/run-options-reference.ts "$RUNNER_TEMP/options-reference.json"
+  options-phase1c-reference:
+    name: Options Pricing independent CRR and Monte Carlo benchmark
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned independent reference
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy==2.2.6 scipy==1.15.3 mpmath==1.3.0
+          python -m pip install --no-deps "git+https://github.com/anamankev/options-pricing-engine@9afe48b5f71335102d30151f3c53fc190761823f"
+      - name: Generate external CRR and Monte Carlo fixture
+        run: python validation/python/generate_options_phase1c_reference.py --output "$RUNNER_TEMP/options-phase1c-reference.json"
+      - name: Compare Navaroli CRR and Monte Carlo with the independent reference
+        run: bun validation/run-options-phase1c.ts "$RUNNER_TEMP/options-phase1c-reference.json"
   fnd001-db:
     name: FND-001 M1.1 database and access tests (ephemeral Supabase stack)
     # Isolated by construction: a throwaway Supabase stack inside the runner. No

@@ -23,6 +23,7 @@ import {
   bsGreeks,
   DEFAULT_BINOMIAL_STEPS,
   DEFAULT_MC_SIMULATIONS,
+  DEFAULT_MC_SEED,
   type OptionInputs,
   type ValuationOutput,
   type OptionGreeks,
@@ -52,6 +53,7 @@ export default function OptionsPricing() {
     exerciseStyle: 'european' as ExerciseStyle,
     binomialSteps: String(DEFAULT_BINOMIAL_STEPS),
     monteCarloSims: String(DEFAULT_MC_SIMULATIONS),
+    monteCarloSeed: String(DEFAULT_MC_SEED),
   });
 
   const [result, setResult] = useState<ValuationOutput | null>(null);
@@ -83,6 +85,7 @@ export default function OptionsPricing() {
     const t = inputs.expiryDate ? calculateTimeToExpiry(inputs.expiryDate) : 0.25;
     const binomialSteps = inputs.binomialSteps.trim() === '' ? DEFAULT_BINOMIAL_STEPS : parseInput(inputs.binomialSteps);
     const monteCarloSims = inputs.monteCarloSims.trim() === '' ? DEFAULT_MC_SIMULATIONS : parseInput(inputs.monteCarloSims);
+    const monteCarloSeed = inputs.monteCarloSeed.trim() === '' ? DEFAULT_MC_SEED : parseInput(inputs.monteCarloSeed);
 
     const optionInputs: OptionInputs = {
       spotPrice: s, strikePrice: k, riskFreeRate: r, dividendYield: q,
@@ -90,6 +93,7 @@ export default function OptionsPricing() {
       exerciseStyle: inputs.exerciseStyle,
       binomialSteps,
       monteCarloSims,
+      monteCarloSeed,
     };
     const validationError = validateOptionInputs(optionInputs);
     if (validationError) {
@@ -306,6 +310,10 @@ export default function OptionsPricing() {
                   <div className="space-y-1">
                     <Label className="text-xs text-muted-foreground">MC Simulations</Label>
                     <Input type="number" value={inputs.monteCarloSims} onChange={e => updateInput('monteCarloSims', e.target.value)} className="font-mono h-9" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">MC Seed (32-bit)</Label>
+                    <Input type="number" min="0" max="4294967295" step="1" value={inputs.monteCarloSeed} onChange={e => updateInput('monteCarloSeed', e.target.value)} className="font-mono h-9" />
                   </div>
                 </div>
 
@@ -545,6 +553,48 @@ export default function OptionsPricing() {
                       </div>
                     </CardContent>
                   </Card>
+                  {result.models['Monte Carlo']?.callStatistics && result.models['Monte Carlo']?.putStatistics && (
+                    <Card className="mt-4">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-medium">Monte Carlo diagnostics</CardTitle>
+                        <p className="text-xs text-muted-foreground">
+                          95% normal-approximation intervals, using independent antithetic pair averages
+                        </p>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-xs">
+                            <thead>
+                              <tr className="border-b">
+                                <th className="py-2 text-left">Statistic</th>
+                                <th className="py-2 text-right">Call</th>
+                                <th className="py-2 text-right">Put</th>
+                              </tr>
+                            </thead>
+                            <tbody className="font-mono">
+                              <tr className="border-b border-border/50">
+                                <td className="py-2">Standard error</td>
+                                <td className="py-2 text-right">{result.models['Monte Carlo'].callStatistics.standardError.toFixed(6)}</td>
+                                <td className="py-2 text-right">{result.models['Monte Carlo'].putStatistics.standardError.toFixed(6)}</td>
+                              </tr>
+                              <tr>
+                                <td className="py-2">95% confidence interval</td>
+                                <td className="py-2 text-right">
+                                  [{result.models['Monte Carlo'].callStatistics.confidenceInterval95.lower.toFixed(4)}, {result.models['Monte Carlo'].callStatistics.confidenceInterval95.upper.toFixed(4)}]
+                                </td>
+                                <td className="py-2 text-right">
+                                  [{result.models['Monte Carlo'].putStatistics.confidenceInterval95.lower.toFixed(4)}, {result.models['Monte Carlo'].putStatistics.confidenceInterval95.upper.toFixed(4)}]
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {result.models['Monte Carlo'].simulationsUsed?.toLocaleString()} of {result.models['Monte Carlo'].simulationsRequested?.toLocaleString()} requested paths used · Seed {result.models['Monte Carlo'].seed}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  )}
                 </TabsContent>
               </Tabs>
             )}

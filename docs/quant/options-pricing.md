@@ -33,7 +33,7 @@ P = K e^{−rT} N(−d₂) − S e^{−qT} N(−d₁)
 Normal CDF: Abramowitz & Stegun 26.2.17 five-term polynomial approximation for x ≥ 0,
 N(x) ≈ 1 − φ(x)(b₁k + b₂k² + b₃k³ + b₄k⁴ + b₅k⁵), k = 1/(1 + 0.2316419x), with b = (0.319381530, −0.356563782, 1.781477937, −1.821255978, 1.330274429), and N(x) = 1 − N(−x) for x < 0. The published error bound for this formula is |ε| < 7.5·10⁻⁸; that bound has not been re-measured in this repository.
 
-The Black-Scholes pricing and Greek functions reject non-finite inputs and require S, K, σ and T to be positive. The calculator also validates r, q, the exercise style, a positive integer tree step count and an integer Monte Carlo count of at least two before starting a calculation. Blank tree/simulation-count fields use their documented defaults; a typed zero is rejected.
+The Black-Scholes pricing and Greek functions reject non-finite inputs and require S, K, σ and T to be positive. The calculator also validates r, q, the exercise style, a positive integer tree step count, an integer Monte Carlo count of at least four, and an optional unsigned 32-bit Monte Carlo seed. Blank tree/simulation-count/seed fields use their documented defaults; a typed zero is rejected for the count and seed.
 
 ### Greeks (DER-002) — `bsGreeks()`
 
@@ -52,7 +52,7 @@ Always the analytic European Black-Scholes sensitivities, also when the exercise
 
 ## 4. CRR binomial tree — `binomial.ts`
 
-Δt = T/n, u = e^{σ√Δt}, d = 1/u, p = (e^{(r−q)Δt} − d) / (u − d), per-step discount e^{−rΔt}.
+Δt = T/n, u = e^{σ√Δt}, d = 1/u, c = (r−q)Δt, a = σ√Δt. The CRR probability is p = (e^c − d)/(u − d), evaluated in code through the algebraically equivalent stable expression p = e^{−a}·expm1(c+a)/(2·sinh(a)). Per-step discount is e^{−rΔt}.
 
 Terminal nodes: S·u^{n−i}·d^{i}, i = 0…n; payoffs max(S_T − K, 0) and max(K − S_T, 0).
 
@@ -68,13 +68,13 @@ Terminal value under risk-neutral geometric Brownian motion, simulated in one ex
 
 S_T = S·exp[(r − q − σ²/2)T + σ√T·Z], Z ~ N(0, 1)
 
-Antithetic variates: each draw Z is used as Z and −Z. With requested count M, the code runs ⌊M/2⌋ draws and averages over 2⌊M/2⌋ payoffs (an odd M loses one simulation). The same draws price the call and the put:
+Antithetic variates: each draw Z is used as Z and −Z. With requested count M, the code runs ⌊M/2⌋ independent pairs and averages over 2⌊M/2⌋ paths (an odd M loses one simulation). The independent observations are pair-average discounted payoffs A = (Y(Z)+Y(−Z))/2. The same pairs price the call and the put:
 
-C ≈ e^{−rT} · mean[max(S_T − K, 0)], P ≈ e^{−rT} · mean[max(K − S_T, 0)]
+C ≈ mean[A_call], P ≈ mean[A_put]
 
-Random numbers: Box-Muller transform (cosine branch) on `Math.random()`. The generator is the JavaScript engine's, it is not seeded and cannot be seeded from the page, so two runs with identical inputs give different prices. Default M = 25,000; an empty field uses that default. The page and Monte Carlo function reject non-integer counts and counts below 2. Odd M runs 2⌊M/2⌋ simulations, so one requested simulation is unused.
+Random numbers: Box-Muller transform (cosine branch). The function accepts an optional unsigned 32-bit seed; a supplied seed uses a deterministic Mulberry32 stream. The Options Pricing page exposes the seed, defaulting to 20261208, and passes it to the calculator. Thus repeated page calculations with the same inputs and seed reproduce the same results. Direct calls to `mcEuropeanPrices()` without a seed remain unseeded. The generator is for repeatable research, not cryptographic use. Default M = 25,000; blank count and seed fields use their defaults. The page and function require an integer path count of at least 4. For odd M, one requested path is unused and both requested and effective path counts are returned.
 
-Not computed: standard error, confidence interval, convergence diagnostics.
+Statistics: the sample mean is calculated from the pair-average observations. Standard error is the sample standard deviation of those pair averages divided by the square root of the number of pairs. The page reports the normal-approximation 95% interval estimate ± 1.959963984540054 × standard error. This interval is an asymptotic diagnostic, not a coverage guarantee for small samples or highly skewed payoffs.
 
 ## 6. Which model is shown as the headline price — `index.ts`
 
@@ -89,7 +89,7 @@ The exercise style is pre-selected from the asset type and ticker suffix (`infer
 
 | Input | Source |
 |---|---|
-| S, K, r, q, σ, expiry date, exercise style, binomial steps, MC simulations | Typed by the user (defaults: 100, 105, 5%, 0%, 25%, no expiry date / T = 0.25, European, 500, 25,000) |
+| S, K, r, q, σ, expiry date, exercise style, binomial steps, MC simulations, MC seed | Typed by the user (defaults: 100, 105, 5%, 0%, 25%, no expiry date / T = 0.25, European, 500, 25,000, 20261208) |
 | S | Typed, or filled by "Fetch" with `currentPrice` from `fetch-stock-data` (Yahoo Finance) |
 | K, expiry, σ via "Apply" in the Market Data panel | Strike and expiry of the selected Yahoo Finance contract, and Yahoo's own reported implied volatility for it (`fetch-options-chain`). That implied volatility is not computed by this application. |
 | σ via realized volatility in the Market Data panel | Realized volatility from `fetch-historical-volatility` (1-year request); method documented in `docs/quant/market-data.md` and the Volatility pages |
@@ -123,12 +123,12 @@ Implementation: Abramowitz-Stegun CDF approximation; finite tree (n steps) and f
 
 ## 10. Validation and diagnostics — current state
 
-- Automated tests for `src/lib/options/` are in `src/lib/options/__tests__/options.test.ts`. They cover put-call parity, finite-difference checks for selected Greeks, CRR convergence and American-vs-European ordering, implied-volatility round trips, finite/invalid input handling, and finite Monte Carlo output under a fixed test random stream. The CI result for the branch must be checked before calling these tests passed.
-- No recorded independent benchmark or evidence fixture against a separate pricing library exists for any option model. Internal identities and cross-model convergence tests are not a substitute for an independent implementation benchmark.
+- Automated tests for `src/lib/options/` are in `src/lib/options/__tests__/options.test.ts`. They cover put-call parity, finite-difference checks for selected Greeks, CRR convergence and American-vs-European ordering, implied-volatility round trips, MC reproducibility for a fixed seed, standard-error and confidence-interval calculations, MC comparison with Black-Scholes in estimated standard errors, and finite/invalid input handling. The full CI result for the Phase 1C branch must be checked before calling these tests passed.
+- Independent CI reference jobs are being added against `anamankev/options-pricing-engine` pinned at commit `9afe48b5f71335102d30151f3c53fc190761823f` (MIT): Phase 1A/1B compares European BSM prices, selected Greeks and IV; Phase 1C compares CRR prices on six scenarios, both exercise styles and both option types, and compares independent antithetic MC estimates using combined standard errors. These fixed-grid checks are not a universal proof of model correctness.
 - The source headers say the Black-Scholes and binomial modules were "ported from Python" (`pricer/blackscholes.py`, `pricer/binomial.py`); those Python files are not in this repository, so the port cannot be checked here.
 - Quantitative Project Matrix: DER-001, DER-002, DER-003, DER-005, DER-009 and DER-004 are IN PROGRESS with the validation layer NOT STARTED. The validation methods listed there (unit tests, independent benchmark, numerical convergence) are planned, not performed.
-- Checks still not available: an independent external pricing benchmark; unit tests for the volatility-surface strike filter and calendar adjustment; Monte Carlo standard error, confidence interval and convergence report.
-- Only on-screen diagnostic: the model comparison table, plus the surface counters (IVs solved, quotes dropped, calendar fixes).
+- Checks still not available: empirical confidence-interval coverage across repeated seeds; a broad CRR convergence study across many step counts and parameter-boundary cases; unit tests for the volatility-surface strike filter and calendar adjustment.
+- On-screen diagnostics include the model comparison table, Monte Carlo standard errors and 95% normal-approximation intervals, effective/requested simulation counts and seed, plus the surface counters (IVs solved, quotes dropped, calendar fixes).
 
 ## 11. Limitations — do not rely on the output when
 
@@ -136,7 +136,7 @@ Implementation: Abramowitz-Stegun CDF approximation; finite tree (n steps) and f
 - American exercise: Black-Scholes, Monte Carlo and all Greeks remain European; only the binomial price reflects early exercise.
 - Exotic or path-dependent payoffs, multi-asset options, barriers, Asians, digitals: unsupported.
 - Very short expiries, very small σ√T, or deep in-/out-of-the-money parameter combinations: numerical behaviour is not comprehensively tested.
-- A Monte Carlo figure is needed with a stated precision: no standard error is reported and results are not repeatable.
+- The displayed Monte Carlo interval is interpreted as a guaranteed 95% coverage interval: it is a normal approximation and may under-cover for small samples or highly skewed payoffs.
 - Implied volatilities of American-style equity options: they are solved with the European formula, with a flat user-typed r and q and a possibly stale last price.
 - The surface is used as an arbitrage-free input to another model: see section 8.
 - Payoff tab, multi-leg strategies: premiums of the additional legs are heuristic scalings of the headline premium (`PayoffDiagram.tsx`), not model prices at those strikes.
@@ -144,7 +144,7 @@ Implementation: Abramowitz-Stegun CDF approximation; finite tree (n steps) and f
 
 ## 12. Reproducibility and version
 
-- Black-Scholes, Greeks, binomial prices and implied-volatility solving are deterministic for fixed inputs. Monte Carlo is not (unseeded generator). Any result that uses an expiry date depends on the moment of calculation.
+- Black-Scholes, Greeks, binomial prices and implied-volatility solving are deterministic for fixed inputs. On the Options Pricing page, Monte Carlo is deterministic for fixed inputs and seed; direct calls to the optional-seed function without a seed remain unseeded. Any result that uses an expiry date depends on the moment of calculation.
 - No model version identifier, frozen data snapshot, snapshot hash or last-validated commit exists for the option models. None is claimed here.
 - Academic references recorded in the Quantitative Project Matrix for these entries have not been cross-checked against this implementation in this document.
 
@@ -153,7 +153,7 @@ Implementation: Abramowitz-Stegun CDF approximation; finite tree (n steps) and f
 | Gap | Status |
 |---|---|
 | Unit tests and independent numerical benchmark | Not available |
-| Monte Carlo seed, standard error, convergence | Not implemented |
+| Empirical Monte Carlo interval coverage study | Not implemented |
 | Butterfly / parity / liquidity checks on the surface | Not implemented |
 | Original Python source of the port | Not in repository |
 | Model version and data snapshot | Not defined |
