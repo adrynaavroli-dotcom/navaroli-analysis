@@ -1,4 +1,4 @@
-import type { RoadmapPhase } from './types';
+import type { RoadmapPhase } from '../../src/lib/quant-matrix/types';
 
 export const ROADMAP: RoadmapPhase[] = [
   { phase: 1, name: 'Data & Returns', objective: 'Consolidated market data, cleaning and returns engine', status: 'IN PROGRESS' },

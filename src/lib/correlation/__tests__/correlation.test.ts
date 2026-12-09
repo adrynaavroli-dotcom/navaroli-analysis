@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fx from '../../validation/fixtures/phase4-benchmark.json';
 import { runPhase4, type Phase4Fixture } from '../../validation/suites/phase4';
 import { VALIDATION_RESULTS, validationStatusFor } from '../../validation';
-import { allMatrixItems } from '../../quant-matrix';
+import { allMatrixItems } from '../../../../internal/quant-matrix/data';
 import { alignPrices, panelReturns } from '../../returns';
 import { sampleCovariance, covToCorr, rollingCovariance, annualize, pairSeries } from '../index';
 

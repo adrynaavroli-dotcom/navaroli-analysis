@@ -6,18 +6,20 @@ import { useQuantMatrix } from '@/hooks/useQuantMatrix';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ValidationEvidence } from '@/components/quant/ValidationEvidence';
+import { InternalAccessDenied } from '@/components/quant/InternalAccessDenied';
 import { byDocPath, dependents, underDocPath, type MatrixItem } from '@/lib/quant-matrix';
 
 /**
- * Technical documentation skeleton for /quant/*. Content is read from the
- * Quant Matrix (single source of truth) + validation registry — nothing duplicated.
+ * Technical documentation skeleton for /quant/*. Internal: content comes from the Quant
+ * Matrix in protected storage (admin only, enforced by the server) + validation registry.
  */
 export default function QuantDoc() {
   const { user, loading } = useAuth();
-  const { items, isLoading } = useQuantMatrix();
+  const { items, isLoading, denied } = useQuantMatrix();
   const path = useLocation().pathname.replace(/\/$/, '');
   if (loading || isLoading) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin" /></div>;
   if (!user) return <Navigate to="/auth" replace />;
+  if (denied) return <InternalAccessDenied />;
   const item = byDocPath(path, items);
   const children = underDocPath(path, items);
   return (

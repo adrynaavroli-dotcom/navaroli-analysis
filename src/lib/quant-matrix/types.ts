@@ -90,3 +90,16 @@ export interface MatrixState {
   items: Record<string, { status?: Status; nextAction?: string }>;
   phases: Record<string, Status>;
 }
+
+export interface PriorityGroup { label: string; ids: string[] }
+
+/**
+ * Internal matrix document served from protected storage (admin only).
+ * Built from internal/quant-matrix/ by internal/quant-matrix/export.ts; never bundled.
+ */
+export interface InternalMatrixDocument {
+  schemaVersion: 1;
+  items: MatrixItem[];
+  roadmap: RoadmapPhase[];
+  currentPriority: PriorityGroup[];
+}

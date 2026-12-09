@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight, ExternalLink, Loader2, Search } from 'lucide
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { Header } from '@/components/layout/Header';
 import { ValidationEvidence } from '@/components/quant/ValidationEvidence';
+import { InternalAccessDenied } from '@/components/quant/InternalAccessDenied';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuantMatrix } from '@/hooks/useQuantMatrix';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
-  STATUSES, PRIORITIES, PRIORITY_LABEL, PROFESSIONAL_AREAS, LAYERS, LAYER_LABEL, CURRENT_PRIORITY, SOURCE_TO_VERIFY,
+  STATUSES, PRIORITIES, PRIORITY_LABEL, PROFESSIONAL_AREAS, LAYERS, LAYER_LABEL, SOURCE_TO_VERIFY,
   byId, dependents, countBy, layerProgress, needsValidation, withoutData, withoutDocs, sourceUnverified,
   type MatrixItem, type Status,
 } from '@/lib/quant-matrix';
@@ -29,11 +30,12 @@ function StatusBadge({ s }: { s: string }) {
 
 export default function QuantMatrix() {
   const { user, loading } = useAuth();
-  const { items, phases, isLoading, saving, setItemStatus, setPhaseStatus } = useQuantMatrix();
+  const { items, phases, currentPriority, isLoading, denied, saving, setItemStatus, setPhaseStatus } = useQuantMatrix();
   const [selected, setSelected] = useState<string | null>(null);
 
   if (loading) return null;
   if (!user) return <Navigate to="/auth" replace />;
+  if (denied) return <InternalAccessDenied />;
 
   const map = byId(items);
   const sel = selected ? map.get(selected) ?? null : null;
@@ -56,7 +58,7 @@ export default function QuantMatrix() {
             </TabsList>
             <TabsContent value="dashboard"><Dashboard items={items} onSelect={setSelected} /></TabsContent>
             <TabsContent value="matrix"><Matrix items={items} onSelect={setSelected} /></TabsContent>
-            <TabsContent value="roadmap"><Roadmap items={items} phases={phases} saving={saving} onPhase={setPhaseStatus} onSelect={setSelected} /></TabsContent>
+            <TabsContent value="roadmap"><Roadmap items={items} phases={phases} currentPriority={currentPriority} saving={saving} onPhase={setPhaseStatus} onSelect={setSelected} /></TabsContent>
           </Tabs>
         )}
       </main>
@@ -227,8 +229,9 @@ function Matrix({ items, onSelect }: { items: MatrixItem[]; onSelect: (id: strin
 }
 
 /* ---------------- Roadmap ---------------- */
-function Roadmap({ items, phases, saving, onPhase, onSelect }: {
-  items: MatrixItem[]; phases: ReturnType<typeof useQuantMatrix>['phases']; saving: boolean;
+function Roadmap({ items, phases, currentPriority, saving, onPhase, onSelect }: {
+  items: MatrixItem[]; phases: ReturnType<typeof useQuantMatrix>['phases'];
+  currentPriority: ReturnType<typeof useQuantMatrix>['currentPriority']; saving: boolean;
   onPhase: (p: number, s: Status) => void; onSelect: (id: string) => void;
 }) {
   const map = byId(items);
@@ -264,7 +267,7 @@ function Roadmap({ items, phases, saving, onPhase, onSelect }: {
         <Card>
           <CardHeader><CardTitle className="text-sm">Current project priority</CardTitle></CardHeader>
           <CardContent><ol className="space-y-1.5 text-xs">
-            {CURRENT_PRIORITY.map((c, n) => (
+            {currentPriority.map((c, n) => (
               <li key={c.label} className="flex gap-2"><span className="font-mono text-muted-foreground w-5">{n + 1}.</span>
                 <span className="flex-1">{c.label}</span>
                 <span className="text-muted-foreground font-mono">{c.ids.filter((id) => map.get(id)?.status === 'VALIDATION' || map.get(id)?.status === 'COMPLETED').length}/{c.ids.length}</span></li>

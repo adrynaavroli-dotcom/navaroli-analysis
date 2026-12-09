@@ -1,9 +1,7 @@
-import { quantitativeProjectMatrix } from '@/lib/quant-matrix/data';
+import { CORRELATION_PUBLIC_FACTS, joinFacts } from './publicModelFacts';
 import { MethodologySection } from './MethodologySection';
 
-const models = quantitativeProjectMatrix.filter(({ id }) => ['COR-001', 'COR-002', 'COR-003'].includes(id));
-
-/** Text sourced from docs/quant/correlation-engine.md and the corresponding matrix entries. */
+/** Text sourced from docs/quant/correlation-engine.md and the publication-approved facts in publicModelFacts.ts. */
 export function CorrelationMethodology() {
   return <MethodologySection
     title="4. Methodology"
@@ -18,11 +16,11 @@ export function CorrelationMethodology() {
     assumptions="Rolling covariance demeans each window and uses W−1. EWMA uses a zero-mean outer product without demeaning in the recursion, one fixed decay for all assets, and a 20-return sample-covariance seed. Pearson measures linear dependence."
     procedure="Returns Engine alignment → rollingCovariance() or ewmaCovariance() → covToCorr() → matrices and pairSeries(). Rolling estimates use W returns through t; warm-up is unavailable for the first W−1 return dates. EWMA uses previous-date returns after its seed. Computations reside in src/lib/correlation/, not in this methodology section."
     validation={<div className="space-y-2">
-      <p>Matrix-recorded layer status (not a new validation run): {models.map(m => `${m.id}: ${m.layers.validation}`).join(' · ')}.</p>
+      <p>Matrix-recorded layer status (not a new validation run): {joinFacts(CORRELATION_PUBLIC_FACTS.validationLayer)}.</p>
       <p>Rolling: synthetic pandas reference, hand-checkable matrices, perfect ±1, zero variance, warm-up, symmetry, bounds and no-look-ahead tests. EWMA: independent NumPy closed-form weighted sum, diagonal agreement with VOL-002, positive definiteness, timing and hand-checkable cases. These checks do not establish predictive performance on live data.</p>
       <p>Recorded evidence: phase4-results.json and cor003-results.json under src/lib/validation/evidence/. Suites: phase4.ts and cor003.ts. Correlation breaches beyond ±1 by more than 1e−12 raise an error, rather than being clipped.</p>
     </div>}
-    limitations={<ul className="list-disc space-y-1 pl-5">{models.flatMap(m => m.limitations ?? []).map(text => <li key={text}>{text}</li>)}</ul>}
+    limitations={<ul className="list-disc space-y-1 pl-5">{CORRELATION_PUBLIC_FACTS.limitations.map(text => <li key={text}>{text}</li>)}</ul>}
     version={<div className="space-y-2">
       <p>Model IDs: COR-001 / COR-002 / COR-003. Specification: docs/quant/correlation-engine.md. Independent references: validation/python/benchmark_phase4.py and benchmark_cor003.py.</p>
       <p>COR-003 academic source remains to verify. A methodology-wide implementation version, live snapshot hash and last validated commit are not documented here.</p>

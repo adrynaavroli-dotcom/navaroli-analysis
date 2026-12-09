@@ -1,5 +1,3 @@
-import { allMatrixItems } from './data';
-import { ROADMAP } from './roadmap';
 import { SOURCE_TO_VERIFY, type MatrixItem, type MatrixState, type RoadmapPhase, type Status } from './types';
 
 /**
@@ -11,14 +9,14 @@ export function effectiveStatus(item: MatrixItem, requested: Status = item.statu
   return item.validation.length > 0 && item.layers.validation === 'COMPLETED' ? 'COMPLETED' : 'VALIDATION';
 }
 
-export function applyState(state: MatrixState | null | undefined, items = allMatrixItems): MatrixItem[] {
+export function applyState(state: MatrixState | null | undefined, items: MatrixItem[]): MatrixItem[] {
   return items.map((i) => {
     const o = state?.items?.[i.id];
     return { ...i, status: effectiveStatus(i, o?.status ?? i.status), nextAction: o?.nextAction ?? i.nextAction };
   });
 }
 
-export function applyPhaseState(state: MatrixState | null | undefined, phases = ROADMAP): RoadmapPhase[] {
+export function applyPhaseState(state: MatrixState | null | undefined, phases: RoadmapPhase[]): RoadmapPhase[] {
   return phases.map((p) => ({ ...p, status: state?.phases?.[p.phase] ?? p.status }));
 }
 
@@ -46,5 +44,5 @@ export const withoutDocs = (i: MatrixItem) => i.layers.code !== 'NOT STARTED' &&
 export const sourceUnverified = (i: MatrixItem) => i.master.source === SOURCE_TO_VERIFY;
 
 /** Technical documentation routing (/quant/...): exact item, or items under a section prefix. */
-export const byDocPath = (path: string, items = allMatrixItems) => items.find((i) => i.docPath === path);
-export const underDocPath = (path: string, items = allMatrixItems) => items.filter((i) => i.docPath.startsWith(`${path.replace(/\/$/, '')}/`));
+export const byDocPath = (path: string, items: MatrixItem[]) => items.find((i) => i.docPath === path);
+export const underDocPath = (path: string, items: MatrixItem[]) => items.filter((i) => i.docPath.startsWith(`${path.replace(/\/$/, '')}/`));

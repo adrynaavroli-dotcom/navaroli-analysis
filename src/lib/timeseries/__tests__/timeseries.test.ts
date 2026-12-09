@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fx from '../../validation/fixtures/sta002-benchmark.json';
 import { runSta002, type Sta002Fixture } from '../../validation/suites/sta002';
 import { VALIDATION_RESULTS, validationStatusFor } from '../../validation';
-import { allMatrixItems } from '../../quant-matrix';
+import { allMatrixItems } from '../../../../internal/quant-matrix/data';
 import { acf, adfTest, chiSquareSurvival, ljungBox, mackinnonPValue, normalCdf, TimeSeriesInputError } from '../index';
 
 describe('STA-002 unit', () => {

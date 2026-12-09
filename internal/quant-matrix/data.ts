@@ -1,6 +1,6 @@
 import {
   SOURCE_TO_VERIFY, type DataRequirement, type Layer, type LayerStatus, type MatrixItem, type MasterReference,
-} from './types';
+} from '../../src/lib/quant-matrix/types';
 
 /* ---------- Master references (only files present in the Master inventory) ---------- */
 const M3 = '3 Optimizacion de Carteras y Riesgo de mercado';

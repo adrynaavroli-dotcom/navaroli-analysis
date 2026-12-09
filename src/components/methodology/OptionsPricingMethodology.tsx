@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import { quantitativeProjectMatrix } from '@/lib/quant-matrix/data';
+import { OPTIONS_PUBLIC_FACTS, joinFacts } from './publicModelFacts';
 import { MethodologySection } from './MethodologySection';
 
-const MODEL_IDS = ['DER-001', 'DER-002', 'DER-003', 'DER-004', 'DER-005', 'DER-009'];
-const models = quantitativeProjectMatrix.filter(({ id }) => MODEL_IDS.includes(id));
+const MODEL_IDS = Object.keys(OPTIONS_PUBLIC_FACTS.status);
 
 const Group = ({ title, children }: { title: string; children: ReactNode }) => (
   <div className="space-y-1">
@@ -17,8 +16,9 @@ const List = ({ items }: { items: ReactNode[] }) => (
 
 /**
  * Presentation only. Text mirrors docs/quant/options-pricing.md, which describes the code in
- * src/lib/options/ as implemented; it is not a validation record. Layer status is read from the
- * Quant Matrix so this section never asserts more validation than is recorded there.
+ * src/lib/options/ as implemented; it is not a validation record. Layer status comes from
+ * publicModelFacts.ts (kept equal to the internal matrix by a test), so this section never
+ * asserts more validation than is recorded there.
  */
 export function OptionsPricingMethodology() {
   return <MethodologySection
@@ -91,7 +91,7 @@ export function OptionsPricingMethodology() {
       <p>Computations reside in src/lib/options/ and the data functions, not in this methodology section.</p>
     </div>}
     validation={<div className="space-y-2">
-      <p>Matrix-recorded validation layer (not a new validation run): {models.map(m => `${m.id}: ${m.layers.validation}`).join(' · ')}. Model status: {models.map(m => `${m.id}: ${m.status}`).join(' · ')}.</p>
+      <p>Matrix-recorded validation layer (not a new validation run): {joinFacts(OPTIONS_PUBLIC_FACTS.validationLayer)}. Model status: {joinFacts(OPTIONS_PUBLIC_FACTS.status)}.</p>
       <p>These models are not independently validated. No automated tests exist for the option pricing code, and no recorded independent benchmark or evidence file exists for any option model. The source notes a port from Python files that are not in this repository, so that port cannot be checked here.</p>
       <p>Checks not yet available: put-call parity, CRR to Black-Scholes convergence, analytic Greeks versus finite differences, price → implied volatility → price round trip, unit tests of the strike filter and calendar adjustment, Monte Carlo standard error and convergence.</p>
       <p>On-screen diagnostics only: the model comparison table and the surface counters (IVs solved, quotes dropped, calendar fixes).</p>
