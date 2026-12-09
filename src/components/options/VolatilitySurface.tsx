@@ -90,7 +90,7 @@ export function VolatilitySurface({ defaultTicker = '', riskFreeRate, dividendYi
       y: surface.y,
       z: surface.z,
       colorscale,
-      connectgaps: true,
+      connectgaps: false,
       showscale: true,
       colorbar: { title: { text: 'IV %' }, thickness: 14 },
       contours: { z: { show: true, usecolormap: true, project: { z: true } } },
@@ -210,11 +210,20 @@ export function VolatilitySurface({ defaultTicker = '', riskFreeRate, dividendYi
               {surface.stats.atmVol !== null && (
                 <Badge variant="outline">ATM IV {surface.stats.atmVol.toFixed(1)}%</Badge>
               )}
-              {surface.stats.arbitrageRejected > 0 && (
-                <Badge variant="secondary">{surface.stats.arbitrageRejected} arbitrage quotes dropped</Badge>
+              {surface.stats.invalidQuotes > 0 && (
+                <Badge variant="secondary">{surface.stats.invalidQuotes} invalid / duplicate quotes</Badge>
+              )}
+              {surface.stats.verticalSpreadRejected > 0 && (
+                <Badge variant="secondary">{surface.stats.verticalSpreadRejected} vertical-spread rejections</Badge>
+              )}
+              {surface.stats.wingFiltered > 0 && (
+                <Badge variant="secondary">{surface.stats.wingFiltered} wing / moneyness exclusions</Badge>
+              )}
+              {surface.stats.ivRejected > 0 && (
+                <Badge variant="secondary">{surface.stats.ivRejected} IV solve exclusions</Badge>
               )}
               {surface.stats.calendarAdjusted > 0 && (
-                <Badge variant="secondary">{surface.stats.calendarAdjusted} calendar fixes</Badge>
+                <Badge variant="secondary">{surface.stats.calendarAdjusted} calendar adjustments</Badge>
               )}
             </div>
           )}
@@ -234,9 +243,10 @@ export function VolatilitySurface({ defaultTicker = '', riskFreeRate, dividendYi
               />
             </div>
             <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">
-              Implied volatilities solved from mid-market quotes via inverse Black-Scholes. Slices are
-              interpolated onto a common grid; quotes breaking ∂C/∂K ≤ 0 are discarded and total variance
-              w(K,T) = σ²T is forced non-decreasing in maturity. Drag to rotate, scroll to zoom.
+              Implied volatilities are solved from Yahoo option quotes using inverse European Black-Scholes.
+              A vertical-spread monotonicity screen rejects calls increasing and puts decreasing with strike;
+              this is not a full static-arbitrage test. Calendar total variance w(k,T) = σ²T is constrained
+              at fixed log-moneyness k. Missing cells are not extrapolated or connected. Drag to rotate, scroll to zoom.
             </p>
           </CardContent>
         </Card>
