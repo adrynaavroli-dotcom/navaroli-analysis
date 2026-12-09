@@ -34,12 +34,12 @@ export function OptionsPricingMethodology() {
       { label: 'Theta (per calendar day)', expr: 'Θ_call = [−S e^(−qT) φ(d₁)σ/(2√T) − rK e^(−rT) N(d₂) + qS e^(−qT) N(d₁)] / 365     Θ_put = [−S e^(−qT) φ(d₁)σ/(2√T) + rK e^(−rT) N(−d₂) − qS e^(−qT) N(−d₁)] / 365' },
       { label: 'Rho (per 1 percentage point of r)', expr: 'ρ_call = K e^(−rT) T N(d₂) / 100     ρ_put = −K e^(−rT) T N(−d₂) / 100', note: 'All Greeks are the European Black-Scholes sensitivities, also when the exercise style is American.' },
       { label: 'CRR binomial tree', expr: 'Δt = T/n     u = e^(σ√Δt)     d = 1/u     p = (e^((r−q)Δt) − d)/(u − d)     V = e^(−rΔt)[p·V_up + (1 − p)·V_down]', note: 'Terminal nodes S·u^(n−i)·d^i with payoffs max(S_T − K, 0) and max(K − S_T, 0). American exercise: each node takes max(continuation, intrinsic), for calls and puts. European: continuation only.' },
-      { label: 'Monte Carlo (European only)', expr: 'S_T = S·exp[(r − q − σ²/2)T + σ√T·Z],  Z ~ N(0,1)     C ≈ e^(−rT)·mean[max(S_T − K, 0)]     P ≈ e^(−rT)·mean[max(K − S_T, 0)]', note: 'Terminal value of geometric Brownian motion in one exact step; no intermediate path. Antithetic variates: each Z is used as Z and −Z.' },
+      { label: 'Monte Carlo (European only)', expr: 'S_T = S·exp[(r − q − σ²/2)T + σ√T·Z],  Z ~ N(0,1)     C ≈ e^(−rT)·mean[max(S_T − K, 0)]     P ≈ e^(−rT)·mean[max(K − S_T, 0)]', note: 'Exact one-step terminal GBM; no intermediate path. Antithetic pairs (Z, −Z) are sampled and statistics use the pair-average payoff as the independent observation.' },
       { label: 'Implied volatility and surface', expr: 'solve BS(σ) − price_market = 0 by bisection on σ ∈ [0.005, 5]     F₀ = S e^((r−q)T)     k = ln(K/F₀)     w = σ²T', note: 'Stops when the price error or bracket width is below 1e−6, at most 100 iterations.' },
     ]}
     data={<div className="space-y-3">
       <Group title="Entered by the user">
-        <p>Strike, risk-free rate, dividend yield, volatility, expiry date, exercise style, binomial steps and Monte Carlo simulations. The rate and dividend yield are never fetched; no rate curve or dividend schedule is used.</p>
+        <p>Strike, risk-free rate, dividend yield, volatility, expiry date, exercise style, binomial steps, Monte Carlo simulations and a 32-bit Monte Carlo seed (default 20261208). The rate and dividend yield are never fetched; no rate curve or dividend schedule is used.</p>
       </Group>
       <Group title="Fetched from the market (Yahoo Finance)">
         <List items={[
@@ -74,7 +74,7 @@ export function OptionsPricingMethodology() {
         <p>Default 500 steps. The calculator requires finite numerical inputs, positive S, K, σ and T, a positive integer step count, and a valid risk-neutral probability 0 &lt; p &lt; 1; invalid input displays a validation error beside Calculate. The Tree tab draws a separate, coarser tree with its own positive integer step count and the same probability check, so its root is not the headline n-step price.</p>
       </Group>
       <Group title="Monte Carlo">
-        <p>Default 25,000 simulations. A requested count M runs ⌊M/2⌋ draws and averages 2⌊M/2⌋ payoffs (an odd M loses one). The same draws price the call and the put. Normal draws come from a Box-Muller transform on the browser's built-in random generator, which is not seeded and cannot be seeded from the page: repeated runs with identical inputs give different prices. Counts below 2 and non-integer counts are rejected. No standard error or confidence interval is computed.</p>
+        <p>Default 25,000 simulations. The page exposes an unsigned 32-bit seed (default 20261208) and supplies it to the Monte Carlo engine; fixed inputs and a fixed seed reproduce the same result. Normal draws use a Box-Muller transform; a seeded page calculation uses a deterministic Mulberry32 stream. The random generator is intended for reproducible numerical work, not cryptographic use. The estimator pairs Z and −Z. The independent observations are the pair-average discounted payoffs; standard error is their sample standard deviation divided by the square root of the number of pairs. The page shows a 95% normal-approximation interval, not a guarantee of 95% coverage. Counts must be integers of at least 4; an odd requested count uses 2⌊M/2⌋ paths, so the unused path is shown in the effective count.</p>
       </Group>
       <Group title="3D implied-volatility surface, in order">
         <ol className="list-decimal space-y-1 pl-5">
@@ -92,16 +92,16 @@ export function OptionsPricingMethodology() {
     </div>}
     validation={<div className="space-y-2">
       <p>Matrix-recorded validation layer (not a new validation run): {models.map(m => `${m.id}: ${m.layers.validation}`).join(' · ')}. Model status: {models.map(m => `${m.id}: ${m.status}`).join(' · ')}.</p>
-      <p>These models are not independently validated. Focused automated tests have been added for core identities, finite-difference Greek checks, CRR convergence and American-vs-European ordering, implied-volatility round trips and invalid inputs. They must pass in CI before being considered completed. No recorded independent benchmark or evidence file exists for any option model. The source notes a port from Python files that are not in this repository, so that port cannot be checked here.</p>
-      <p>Checks still not available: an external independent pricing benchmark; unit tests for the volatility-surface strike filter and calendar adjustment; Monte Carlo standard error, confidence interval and convergence report.</p>
-      <p>On-screen diagnostics only: the model comparison table and the surface counters (IVs solved, quotes dropped, calendar fixes).</p>
+      <p>Matrix-recorded validation layer (shown above) is not being changed by this implementation. Independent CI benchmarks are being added against the pinned MIT-licensed `anamankev/options-pricing-engine` reference: Phase 1A/1B covers European BSM prices, selected Greeks and IV; Phase 1C covers CRR on six fixed scenarios (calls/puts, European/American) and independent antithetic MC estimates compared using combined standard errors. These are fixed-grid checks, not a universal proof of model correctness.</p>
+      <p>Before considering the validation layer complete, the new CI jobs must pass. Still outstanding: empirical MC interval coverage across repeated seeds; broader CRR convergence across step counts and parameter boundaries; unit tests for volatility-surface strike filtering and calendar adjustment.</p>
+      <p>On-screen diagnostics include the model comparison table, MC standard errors and 95% normal-approximation intervals, effective/requested path counts and seed, plus surface counters.</p>
     </div>}
     limitations={<List items={[
       'One flat σ, r and q in all three models: unreliable when discrete dividends, the term structure of rates or the volatility smile matter.',
       'American exercise: only the binomial price reflects early exercise; Black-Scholes, Monte Carlo and every Greek remain European.',
       'Unsupported: exotic or path-dependent payoffs, barriers, Asians, digitals, multi-asset options.',
       'Very short expiries, very small σ√T, or deep in-/out-of-the-money combinations: numerical behaviour is not comprehensively tested.',
-      'Monte Carlo figures carry no stated precision and are not repeatable.',
+      'Monte Carlo 95% intervals are normal approximations and may under-cover for small samples or highly skewed payoffs; the seeded generator is reproducible but not cryptographically secure.',
       'Surface: implied volatilities of American-style equity options are solved with the European formula, using flat user-typed r and q and possibly a stale last price.',
       'Surface: no butterfly (convexity) check, no put-call parity check, no bid-ask or liquidity filter, no parametric fit, and no check after smoothing. It is not guaranteed free of static arbitrage.',
       'Payoff tab, multi-leg strategies: premiums of the additional legs are heuristic scalings of the headline premium, not model prices at those strikes.',
@@ -109,7 +109,7 @@ export function OptionsPricingMethodology() {
     ]} />}
     version={<div className="space-y-2">
       <p>Model IDs: {MODEL_IDS.join(' / ')}. Technical document: docs/quant/options-pricing.md. Code: src/lib/options/.</p>
-      <p>Deterministic for fixed inputs: Black-Scholes, Greeks, binomial prices, implied-volatility solving. Not deterministic: Monte Carlo (unseeded generator). Any result using an expiry date depends on the moment of calculation; market-fetched values are live snapshots.</p>
+      <p>Deterministic for fixed inputs: Black-Scholes, Greeks, binomial prices and implied-volatility solving. Monte Carlo on the Options Pricing page is reproducible for fixed inputs and seed; direct function calls without the optional seed remain unseeded. Any result using an expiry date depends on the moment of calculation; market-fetched values are live snapshots.</p>
       <p>No model version identifier, frozen data snapshot, snapshot hash or last-validated commit exists for the option models; none is claimed. Academic references listed in the Quant Matrix have not been cross-checked against this implementation here.</p>
     </div>}
   />;

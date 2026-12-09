@@ -3,6 +3,12 @@
  * Ported from Python: pricer/binomial.py
  */
 
+function crrProbability(carry: number, logUp: number): number {
+  // Algebraically equal to (exp(carry) - exp(-logUp)) /
+  // (exp(logUp) - exp(-logUp)), but more stable for small time steps.
+  return Math.exp(-logUp) * Math.expm1(carry + logUp) / (2 * Math.sinh(logUp));
+}
+
 export function binomialOptionPrices(
   s: number, k: number, r: number, q: number,
   sigma: number, t: number, steps: number = 500, american: boolean = true
@@ -14,10 +20,11 @@ export function binomialOptionPrices(
   if (!Number.isSafeInteger(steps) || steps <= 0) throw new Error('Steps must be a positive safe integer.');
 
   const dt = t / steps;
-  const up = Math.exp(sigma * Math.sqrt(dt));
+  const logUp = sigma * Math.sqrt(dt);
+  const up = Math.exp(logUp);
   const down = 1.0 / up;
-  const growth = Math.exp((r - q) * dt);
-  const probability = (growth - down) / (up - down);
+  const carry = (r - q) * dt;
+  const probability = crrProbability(carry, logUp);
 
   if (!Number.isFinite(probability) || probability <= 0 || probability >= 1) throw new Error('Invalid parameters for binomial tree: risk-neutral probability must be between 0 and 1.');
 
@@ -67,10 +74,11 @@ export function buildTreeLevels(
   if (!Number.isSafeInteger(steps) || steps <= 0) throw new Error('Steps must be a positive safe integer.');
 
   const dt = t / steps;
-  const up = Math.exp(sigma * Math.sqrt(dt));
+  const logUp = sigma * Math.sqrt(dt);
+  const up = Math.exp(logUp);
   const down = 1.0 / up;
-  const growth = Math.exp((r - q) * dt);
-  const probability = (growth - down) / (up - down);
+  const carry = (r - q) * dt;
+  const probability = crrProbability(carry, logUp);
   if (!Number.isFinite(probability) || probability <= 0 || probability >= 1) throw new Error('Invalid parameters for binomial tree: risk-neutral probability must be between 0 and 1.');
   const discount = Math.exp(-r * dt);
 
