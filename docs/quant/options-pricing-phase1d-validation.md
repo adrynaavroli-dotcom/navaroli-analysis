@@ -63,4 +63,16 @@ The CI runner is `validation/run-options-phase1d.ts`; the workflow creates the f
 
 ## Limitations
 
-This phase does not implement butterfly convexity checks, put-call parity checks, quote freshness or liquidity filters, SVI calibration, or a full no-static-arbitrage projection. Yahoo data is unofficial and may be delayed. The implied-volatility solver uses the European Black-Scholes formula, including when the underlying contract may be American-style. No status is changed in the Quantitative Project Matrix solely by adding these tests; the CI run and code review must be completed first.
+This phase does not implement butterfly convexity checks, put-call parity checks, quote freshness or liquidity filters, SVI calibration, or a full no-static-arbitrage projection. Yahoo data is unofficial and may be delayed. The implied-volatility solver uses the European Black-Scholes formula, including when the underlying contract may be American-style. No status was changed in the Quantitative Project Matrix by this PR. Its CI evidence passed, but the model registry remains unchanged until the PR is reviewed and merged and the broader model-validation limitations above are addressed.
+
+## Executed CI evidence — 10 December 2026
+
+- Pull request: #4, still open and in draft; no merge or deployment was performed.
+- Final validated commit at this review: `06942ca6292e263519be58b5e2faabc8f9fc08e5`.
+- Workflow: [Quality checks run 48514419514](https://github.com/adrynaavroli-dotcom/navaroli-analysis/actions/runs/48514419514), attempt 2 — overall conclusion: success.
+- Full Vitest suite: 17 test files and 333 tests passed. The surface suite contributed 11 passing tests, including the P2 regression case where duplicate contracts share expiry/type/strike but report different time-to-expiry values.
+- TypeScript, existing VOL/POR regression benchmarks and production build: passed. The build emitted a non-blocking chunk-size warning.
+- Independent Phase 1D SciPy reference: passed, 2 scenarios, 28 IV comparisons, maximum absolute IV error (6.875395775485238\\times10^{-7}), tolerance (2\\times10^{-5}), maximum 39 calendar-adjusted nodes.
+- The first attempt failed only because the ephemeral FND-001 Supabase container could not bind host port 54322. Retrying that single job succeeded; all six workflow jobs are green in attempt 2.
+
+The P2 code-review finding was corrected by excluding every same-expiry, same-type, same-strike duplicate before estimating the representative expiry T and applying the time-consistency filter. The Quantitative Project Matrix was not modified; this phase's CI evidence does not establish full static-arbitrage freedom or complete the remaining model-validation work listed above.
