@@ -273,11 +273,11 @@ export function buildVolSurface(
 
     const forward = spot * Math.exp((r - q) * t);
     if (!Number.isFinite(forward) || !(forward > 0)) {
-      invalidQuotes += uniqueContracts.length;
+      invalidQuotes += timeConsistent.length;
       continue;
     }
 
-    const filtered = verticalSpreadFilter(uniqueContracts);
+    const filtered = verticalSpreadFilter(timeConsistent);
     verticalSpreadRejected += filtered.rejected;
 
     const points: SurfacePoint[] = [];
