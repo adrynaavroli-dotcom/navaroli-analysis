@@ -103,17 +103,19 @@ Data (server function `fetch-vol-surface`): Yahoo Finance option chains for the 
 
 Processing (`buildVolSurface()`), in order:
 
-1. Group by expiry; forward F₀ = S·e^{(r−q)T} using the r and q typed on the page (flat).
-2. Strike-monotonicity filter per expiry and option type: walking strikes upward, a call quote priced more than 1e−6 per unit of strike above the previous kept quote is dropped, and symmetrically a put priced lower. This is the only arbitrage check applied to raw quotes.
-3. Keep |ln(K/F₀)| ≤ 0.6; keep calls with K ≥ 0.98·F₀ and puts with K ≤ 1.02·F₀ (out-of-the-money side).
-4. Implied volatility by bisection on the Black-Scholes price of section 3: bracket σ ∈ [0.005, 5], stop when |price error| < 1e−6 or bracket width < 1e−6, at most 100 iterations. Quotes below intrinsic value (discounted) or at/above the no-arbitrage upper bound, and quotes without a root in the bracket, are dropped. Solutions with σ ≤ 0.0075 or σ ≥ 4.9 are dropped.
-5. Where a call and a put share a strike, their implied volatilities are averaged. An expiry needs at least 4 points; the surface needs at least 2 expiries.
-6. Common x-grid of 40 points (strike, or log-moneyness k = ln(K/F₀)) between the median of the expiries' lower bounds and the median of their upper bounds. Per expiry, linear interpolation in x with no extrapolation (outside its own range a cell is empty), followed by a 3-point moving average along x.
-7. Calendar adjustment: for each grid column, total variance w = σ²T is forced to be non-decreasing in T by raising the later value to the earlier one. The count of adjusted cells is shown.
+1. Validate ISO expiry, option type, finite numeric fields, positive strike/T/price, non-negative bid/ask/volume/open interest/Yahoo IV, and crossed markets (bid > ask when both are positive). First exclude all copies of duplicate same-side contracts (same expiry, type and strike), irrespective of their reported T; this avoids allowing one copy to survive merely because another has an inconsistent time-to-expiry value. Then exclude unique quotes whose T differs from the expiry median by more than 1e−10 years.
+2. Group by expiry; forward F₀ = S·e^{(r−q)T} using the flat r and q typed on the page.
+3. Apply a vertical-spread monotonicity screen per expiry and option type: as strike increases, calls must be non-increasing in price and puts non-decreasing. The screen compares each quote with the previous kept quote and rejects the violating quote. This is a limited quote-quality condition, not a proof of absence of arbitrage.
+4. Keep |k| = |ln(K/F₀)| ≤ 0.6; keep calls with K ≥ 0.98·F₀ and puts with K ≤ 1.02·F₀ (OTM-side filter).
+5. Implied volatility by bisection on the Black-Scholes price of section 3: bracket σ ∈ [0.005, 5], stop when |price error| < 1e−6 or bracket width < 1e−6, at most 100 iterations. Quotes below discounted intrinsic value or at/above the theoretical upper bound, and quotes without a root in the bracket, are dropped. Solutions with σ ≤ 0.0075 or σ ≥ 4.9 are dropped.
+6. Where a call and a put share a strike, average their IVs; retain the OTM-side quote's market fields for hover display. An expiry needs at least 4 unique strikes; the surface needs at least 2 expiries with distinct increasing T.
+7. For each expiry, interpolate IVs and prices linearly onto a 40-point common display grid, with no extrapolation. Apply a centred 3-point moving average to IV along the grid; missing cells remain null.
+8. Calendar total variance is constrained on a separate common log-moneyness grid: w(k,T) = σ(k,T)²·T is made non-decreasing with maturity at each fixed k by raising a later value where necessary. This check is independent of the selected display axis. For a strike display, the calendar-adjusted log-moneyness surface is mapped back to strike for each expiry.
+9. `connectgaps: false`: empty cells remain visually distinct. No interpolation across maturities is performed. Hover "Option Price" is an interpolated OTM market quote, not a model re-price.
 
-There is no interpolation across maturities in the computation; the chart library connects expiries and visually bridges empty cells (`connectgaps`). The hover "Option Price" is the interpolated market price, not a model re-price.
+Diagnostics distinguish invalid/duplicate quotes, vertical-spread rejections, moneyness/wing exclusions, IV-solver exclusions, unique solved strike points and calendar-adjusted nodes.
 
-Not implemented, despite the surface being described as filtered: butterfly (convexity in strike) check, put-call parity check, bid-ask or volume/open-interest liquidity filter, a parametric fit (e.g. SVI), and any check after smoothing. The surface is not guaranteed to be free of static arbitrage.
+Limitations: no butterfly convexity check, put-call parity check, bid-ask/volume/open-interest liquidity filter, quote freshness test, parametric fit (e.g. SVI), or post-smoothing arbitrage check. The surface is not guaranteed to be free of static arbitrage.
 
 ## 9. Assumptions
 
@@ -123,12 +125,14 @@ Implementation: Abramowitz-Stegun CDF approximation; finite tree (n steps) and f
 
 ## 10. Validation and diagnostics — current state
 
-- Automated tests for `src/lib/options/` are in `src/lib/options/__tests__/options.test.ts`. They cover put-call parity, finite-difference checks for selected Greeks, CRR convergence and American-vs-European ordering, implied-volatility round trips, MC reproducibility for a fixed seed, standard-error and confidence-interval calculations, MC comparison with Black-Scholes in estimated standard errors, and finite/invalid input handling. The full CI result for the Phase 1C branch must be checked before calling these tests passed.
-- Independent CI reference jobs are being added against `anamankev/options-pricing-engine` pinned at commit `9afe48b5f71335102d30151f3c53fc190761823f` (MIT): Phase 1A/1B compares European BSM prices, selected Greeks and IV; Phase 1C compares CRR prices on six scenarios, both exercise styles and both option types, and compares independent antithetic MC estimates using combined standard errors. These fixed-grid checks are not a universal proof of model correctness.
+- Automated option-model tests are in `src/lib/options/__tests__/options.test.ts`; surface-specific tests are in `src/lib/options/__tests__/vol-surface.test.ts`. The latter cover IV recovery, malformed and crossed quotes, duplicate contracts, inconsistent T within an expiry, vertical-spread monotonicity, no-extrapolation behaviour and calendar total variance at fixed log-moneyness.
+- Phase 1A/1B and 1C independent CI reference jobs use `anamankev/options-pricing-engine` pinned at commit `9afe48b5f71335102d30151f3c53fc190761823f` (MIT). Phase 1A/1B compares European BSM prices, selected Greeks and IV; Phase 1C compares CRR prices and independent antithetic MC estimates. These fixed-grid checks are not a universal proof of model correctness.
+- Phase 1D adds a separate synthetic reference generated in Python using NumPy and SciPy's `scipy.special.ndtr`. It compares recovered IVs, unique point counts, invalid/duplicate and vertical-spread rejection counts, and calendar total variance. The fixture includes a baseline smile input and a deliberately decreasing total-variance term structure.
+- Phase 1D independent benchmark passed on 10 December 2026 in PR #4 workflow run `48514419514` (attempt 2), commit `06942ca6292e263519be58b5e2faabc8f9fc08e5`: 2 synthetic scenarios, 28 IV comparisons, maximum absolute IV error `6.875395775485238e-7` against `2e-5`, and 39 maximum calendar-adjusted nodes. The same run passed TypeScript, 333/333 Vitest tests (including 11 surface tests), the existing regression benchmarks and the production build. The initial run attempt had a transient Supabase test-container port conflict; rerunning only that failed job succeeded. See `docs/quant/options-pricing-phase1d-validation.md` for fixture design and tolerances.
 - The source headers say the Black-Scholes and binomial modules were "ported from Python" (`pricer/blackscholes.py`, `pricer/binomial.py`); those Python files are not in this repository, so the port cannot be checked here.
-- Quantitative Project Matrix: DER-001, DER-002, DER-003, DER-005, DER-009 and DER-004 are IN PROGRESS with the validation layer NOT STARTED. The validation methods listed there (unit tests, independent benchmark, numerical convergence) are planned, not performed.
-- Checks still not available: empirical confidence-interval coverage across repeated seeds; a broad CRR convergence study across many step counts and parameter-boundary cases; unit tests for the volatility-surface strike filter and calendar adjustment.
-- On-screen diagnostics include the model comparison table, Monte Carlo standard errors and 95% normal-approximation intervals, effective/requested simulation counts and seed, plus the surface counters (IVs solved, quotes dropped, calendar fixes).
+- Quantitative Project Matrix statuses are not changed by this phase. DER-001, DER-002, DER-003, DER-005, DER-009 and DER-004 remain in their matrix-recorded states until validation evidence is reviewed.
+- Checks still not available: empirical Monte Carlo confidence-interval coverage across repeated seeds; broad CRR convergence across many step counts and parameter-boundary cases; butterfly convexity, put-call parity, quote freshness/liquidity and parametric SVI validation.
+- On-screen diagnostics distinguish invalid/duplicate quotes, vertical-spread rejections, wing/moneyness exclusions, IV-solver exclusions, solved unique strikes and calendar adjustments.
 
 ## 11. Limitations — do not rely on the output when
 
@@ -152,8 +156,8 @@ Implementation: Abramowitz-Stegun CDF approximation; finite tree (n steps) and f
 
 | Gap | Status |
 |---|---|
-| Unit tests and independent numerical benchmark | Not available |
+| Options unit tests | Added; PR CI result pending review |
 | Empirical Monte Carlo interval coverage study | Not implemented |
-| Butterfly / parity / liquidity checks on the surface | Not implemented |
+| Butterfly / parity / liquidity and quote-freshness checks on surface | Not implemented |
 | Original Python source of the port | Not in repository |
 | Model version and data snapshot | Not defined |

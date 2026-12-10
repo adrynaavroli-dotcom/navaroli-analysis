@@ -79,21 +79,23 @@ export function OptionsPricingMethodology() {
       <Group title="3D implied-volatility surface, in order">
         <ol className="list-decimal space-y-1 pl-5">
           <li>Group quotes by expiry; forward F₀ uses the flat r and q typed on the page.</li>
-          <li>Strike-monotonicity filter per expiry and option type: a call priced above the previous kept lower-strike call (or a put priced below) is dropped. This is the only arbitrage check on raw quotes.</li>
+          <li>Validate ISO expiry dates, option type, finite and positive strike/time/price, non-negative bid/ask/volume/open interest/Yahoo IV, and reject crossed markets. Quotes with inconsistent T in one expiry and all copies of duplicate same-side contracts are excluded.</li>
+          <li>Apply a vertical-spread monotonicity screen per expiry and option type: calls must be non-increasing and puts non-decreasing in strike. This is a limited quote-quality screen, not proof of absence of arbitrage.</li>
           <li>Keep |k| ≤ 0.6 and the out-of-the-money side (calls K ≥ 0.98·F₀, puts K ≤ 1.02·F₀).</li>
-          <li>Solve implied volatility with the European Black-Scholes formula; drop quotes outside no-arbitrage price bounds, without a root, or with σ ≤ 0.75% or σ ≥ 490%.</li>
-          <li>Average call and put where they share a strike; require at least 4 points per expiry and at least 2 expiries.</li>
-          <li>40-point common grid in strike or log-moneyness; per expiry, linear interpolation without extrapolation, then a 3-point moving average.</li>
-          <li>Per grid column, total variance w = σ²T is forced non-decreasing in T by raising the later value; the number of adjusted cells is displayed.</li>
+          <li>Solve implied volatility with the European Black-Scholes formula; reject prices outside theoretical bounds, quotes without a bracketed root, and σ ≤ 0.75% or σ ≥ 490%.</li>
+          <li>Where a call and put share a strike, average their IVs while retaining the out-of-the-money quote's market price for hover. Require at least 4 unique strikes per expiry and at least 2 expiries.</li>
+          <li>Build a 40-point common grid. Interpolate each expiry linearly with no extrapolation; smooth each slice with a centred 3-point moving average. Missing cells remain missing.</li>
+          <li>On a common log-moneyness grid, constrain total variance w(k,T) = σ²T to be non-decreasing with maturity at fixed k. This calculation is independent of whether the display axis is strike or log-moneyness; adjusted-node count is shown.</li>
         </ol>
-        <p>No interpolation across maturities is computed; the chart connects expiries and visually bridges empty cells. The hover "Option Price" is the interpolated market price, not a model re-price.</p>
+        <p>No interpolation across maturities is computed. Empty grid cells are not connected in the chart. The hover "Option Price" is an interpolated OTM market quote, not a model re-price. Yahoo option quotes may be stale or illiquid; no freshness or liquidity filter is applied.</p>
       </Group>
       <p>Computations reside in src/lib/options/ and the data functions, not in this methodology section.</p>
     </div>}
     validation={<div className="space-y-2">
       <p>Matrix-recorded validation layer (not a new validation run): {models.map(m => `${m.id}: ${m.layers.validation}`).join(' · ')}. Model status: {models.map(m => `${m.id}: ${m.status}`).join(' · ')}.</p>
-      <p>Matrix-recorded validation layer (shown above) is not being changed by this implementation. Independent CI benchmarks are being added against the pinned MIT-licensed `anamankev/options-pricing-engine` reference: Phase 1A/1B covers European BSM prices, selected Greeks and IV; Phase 1C covers CRR on six fixed scenarios (calls/puts, European/American) and independent antithetic MC estimates compared using combined standard errors. These are fixed-grid checks, not a universal proof of model correctness.</p>
-      <p>Before considering the validation layer complete, the new CI jobs must pass. Still outstanding: empirical MC interval coverage across repeated seeds; broader CRR convergence across step counts and parameter boundaries; unit tests for volatility-surface strike filtering and calendar adjustment.</p>
+      <p>Matrix-recorded validation layer (shown above) is not being changed by this implementation. Independent CI benchmarks are configured against the pinned MIT-licensed `anamankev/options-pricing-engine` reference: Phase 1A/1B covers European BSM prices, selected Greeks and IV; Phase 1C covers CRR on six fixed scenarios (calls/puts, European/American) and independent antithetic MC estimates compared using combined standard errors. These fixed-grid checks are numerical evidence, not a universal proof of model correctness.</p>
+      <p>Phase 1D adds surface-specific tests for quote validation, duplicate handling (including duplicates reporting different times to expiry), vertical-spread monotonicity, no-extrapolation and calendar total variance at fixed log-moneyness. Its independent SciPy benchmark passed on 10 December 2026: 28 IV comparisons over two scenarios, maximum absolute IV error 6.8754e-7 against a 2e-5 tolerance. On commit `06942ca6292e263519be58b5e2faabc8f9fc08e5`, the full CI attempt passed, including TypeScript, 333/333 Vitest tests and production build. Quantitative Project Matrix statuses are unchanged; remaining model-validation limitations are listed below.</p>
+      <p>Still outstanding: empirical Monte Carlo interval coverage across repeated seeds; broader CRR convergence across step counts and parameter boundaries; butterfly convexity, put-call parity, quote freshness/liquidity and parametric SVI calibration.</p>
       <p>On-screen diagnostics include the model comparison table, MC standard errors and 95% normal-approximation intervals, effective/requested path counts and seed, plus surface counters.</p>
     </div>}
     limitations={<List items={[
@@ -103,7 +105,7 @@ export function OptionsPricingMethodology() {
       'Very short expiries, very small σ√T, or deep in-/out-of-the-money combinations: numerical behaviour is not comprehensively tested.',
       'Monte Carlo 95% intervals are normal approximations and may under-cover for small samples or highly skewed payoffs; the seeded generator is reproducible but not cryptographically secure.',
       'Surface: implied volatilities of American-style equity options are solved with the European formula, using flat user-typed r and q and possibly a stale last price.',
-      'Surface: no butterfly (convexity) check, no put-call parity check, no bid-ask or liquidity filter, no parametric fit, and no check after smoothing. It is not guaranteed free of static arbitrage.',
+      'Surface: the vertical-spread screen checks monotonicity only. There is no butterfly-convexity or put-call-parity check, no freshness or liquidity filter, no SVI/other parametric fit, and no arbitrage check after smoothing. It is not guaranteed free of static arbitrage.',
       'Payoff tab, multi-leg strategies: premiums of the additional legs are heuristic scalings of the headline premium, not model prices at those strikes.',
       'Yahoo Finance data is unofficial, may be delayed, and coverage outside US listings is limited.',
     ]} />}
