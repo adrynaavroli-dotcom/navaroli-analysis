@@ -247,26 +247,29 @@ export function buildVolSurface(
 
   for (const expiration of expirations) {
     const expiryQuotes = byExpiry.get(expiration)!;
-    const t = median(expiryQuotes.map((quote) => quote.timeToExpiry));
-    const timeConsistent = expiryQuotes.filter(
-      (quote) => Math.abs(quote.timeToExpiry - t) <= QUOTE_TIME_TOLERANCE,
-    );
-    invalidQuotes += expiryQuotes.length - timeConsistent.length;
 
-    // Duplicate same-side contracts are ambiguous: exclude every copy rather than
-    // selecting one based on the input array's order. A call and put at one strike
-    // are not duplicates; their implied volatilities may be combined below.
+    // Detect duplicate same-side contracts before filtering by T. Otherwise, when
+    // one duplicate carries an inconsistent time-to-expiry value, that copy could
+    // be discarded first and the other copy would incorrectly survive as unique.
+    // The expiry date, option type and strike define the contract identity here.
     const contractCounts = new Map<string, number>();
-    for (const quote of timeConsistent) {
+    for (const quote of expiryQuotes) {
       const key = `${quote.type}:${quote.strike}`;
       contractCounts.set(key, (contractCounts.get(key) ?? 0) + 1);
     }
-    const uniqueContracts = timeConsistent.filter((quote) => {
-      const count = contractCounts.get(`${quote.type}:${quote.strike}`) ?? 0;
-      return count === 1;
-    });
-    invalidQuotes += timeConsistent.length - uniqueContracts.length;
-    if (uniqueContracts.length === 0) continue;
+    const nonDuplicateQuotes = expiryQuotes.filter((quote) =>
+      contractCounts.get(`${quote.type}:${quote.strike}`) === 1,
+    );
+    invalidQuotes += expiryQuotes.length - nonDuplicateQuotes.length;
+    if (nonDuplicateQuotes.length === 0) continue;
+
+    // Calculate the representative expiry T only from unique contracts.
+    const t = median(nonDuplicateQuotes.map((quote) => quote.timeToExpiry));
+    const timeConsistent = nonDuplicateQuotes.filter(
+      (quote) => Math.abs(quote.timeToExpiry - t) <= QUOTE_TIME_TOLERANCE,
+    );
+    invalidQuotes += nonDuplicateQuotes.length - timeConsistent.length;
+    if (timeConsistent.length === 0) continue;
 
     const forward = spot * Math.exp((r - q) * t);
     if (!Number.isFinite(forward) || !(forward > 0)) {

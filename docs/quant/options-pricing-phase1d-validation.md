@@ -17,8 +17,8 @@ The surface builder applies the following checks before interpolation:
 1. ISO calendar expiry; type is call or put.
 2. All numeric quote fields are finite; strike, T and selected price are positive.
 3. Bid, ask, volume, open interest and Yahoo IV are non-negative; a market with positive bid and ask is rejected when bid exceeds ask.
-4. Quotes in the same expiry must agree on T within 1e-10 years of the expiry median.
-5. Every copy of a duplicated same-expiry, same-type, same-strike contract is excluded.
+4. Every copy of a duplicated same-expiry, same-type, same-strike contract is excluded first, even when the copies report different T values.
+5. Among remaining unique contracts, quotes in the same expiry must agree on T within 1e-10 years of the expiry median.
 6. Calls must be non-increasing in price with strike and puts non-decreasing, comparing each quote with the previous kept quote. This is a vertical-spread monotonicity screen only; it is not a full static-arbitrage proof.
 
 Each remaining quote is restricted to |ln(K/F)| <= 0.6 and the selected OTM wing. The solver uses bisection over sigma in [0.005, 5], with a 1e-6 price/bracket tolerance and 100 iterations; final IVs <= 0.0075 or >= 4.9 are excluded. A minimum of four unique strikes per expiry and two distinct maturities is required.

@@ -56,6 +56,23 @@ describe('implied volatility surface', () => {
     expect(surface!.stats.invalidQuotes).toBe(2);
   });
 
+  it('rejects both copies when a duplicate has inconsistent time to expiry', () => {
+    const quotes = normalQuotes();
+    quotes.push({
+      ...quotes[0],
+      timeToExpiry: quotes[0].timeToExpiry + 1e-5,
+    });
+
+    const surface = buildVolSurface(quotes, opts);
+    expect(surface).not.toBeNull();
+    expect(surface!.stats.invalidQuotes).toBe(2);
+    expect(surface!.points.some((point) =>
+      point.expiration === quotes[0].expiration
+      && point.strike === quotes[0].strike
+      && point.type === quotes[0].type,
+    )).toBe(false);
+  });
+
   it('excludes quotes whose time to expiry is inconsistent within an expiry', () => {
     const quotes = normalQuotes();
     quotes.push({ ...quotes[0], strike: 93, timeToExpiry: quotes[0].timeToExpiry + 1e-5 });

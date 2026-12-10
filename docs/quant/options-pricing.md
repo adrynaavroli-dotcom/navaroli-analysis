@@ -103,7 +103,7 @@ Data (server function `fetch-vol-surface`): Yahoo Finance option chains for the 
 
 Processing (`buildVolSurface()`), in order:
 
-1. Validate ISO expiry, option type, finite numeric fields, positive strike/T/price, non-negative bid/ask/volume/open interest/Yahoo IV, and crossed markets (bid > ask when both are positive). Within an expiry, quotes whose T differs from the expiry median by more than 1e−10 years are excluded. All copies of duplicate same-side contracts (same expiry, type and strike) are excluded rather than selecting one based on input order.
+1. Validate ISO expiry, option type, finite numeric fields, positive strike/T/price, non-negative bid/ask/volume/open interest/Yahoo IV, and crossed markets (bid > ask when both are positive). First exclude all copies of duplicate same-side contracts (same expiry, type and strike), irrespective of their reported T; this avoids allowing one copy to survive merely because another has an inconsistent time-to-expiry value. Then exclude unique quotes whose T differs from the expiry median by more than 1e−10 years.
 2. Group by expiry; forward F₀ = S·e^{(r−q)T} using the flat r and q typed on the page.
 3. Apply a vertical-spread monotonicity screen per expiry and option type: as strike increases, calls must be non-increasing in price and puts non-decreasing. The screen compares each quote with the previous kept quote and rejects the violating quote. This is a limited quote-quality condition, not a proof of absence of arbitrage.
 4. Keep |k| = |ln(K/F₀)| ≤ 0.6; keep calls with K ≥ 0.98·F₀ and puts with K ≤ 1.02·F₀ (OTM-side filter).
