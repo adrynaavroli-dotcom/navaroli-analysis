@@ -71,7 +71,7 @@ export function AssetTypeSelector({ value, onChange, onTickerSelect }: Props) {
 
   return (
     <div className="space-y-2">
-      <Label className="text-xs text-muted-foreground">Asset Type</Label>
+      <Label htmlFor="opt-asset-type" className="text-xs text-muted-foreground">Asset Type</Label>
       <Select
         value={value}
         onValueChange={(v: AssetType) => {
@@ -79,7 +79,7 @@ export function AssetTypeSelector({ value, onChange, onTickerSelect }: Props) {
           onChange(v, cfg.defaultExercise);
         }}
       >
-        <SelectTrigger className="h-9">
+        <SelectTrigger id="opt-asset-type" className="h-9">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

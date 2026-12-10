@@ -163,6 +163,9 @@ export default function OptionsPricing() {
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <button
+                        type="button"
+                        aria-label="Show ticker format examples"
+                        aria-expanded={showTickerHelp}
                         onClick={() => setShowTickerHelp(!showTickerHelp)}
                         className="text-muted-foreground hover:text-foreground transition-colors"
                       >
@@ -210,6 +213,8 @@ export default function OptionsPricing() {
                 />
                 <div className="flex gap-2">
                   <Input
+                    id="opt-ticker"
+                    aria-label="Ticker symbol"
                     placeholder="AAPL, MC.PA, SAN.MC..."
                     value={ticker}
                     onChange={e => {
@@ -249,37 +254,37 @@ export default function OptionsPricing() {
               <CardContent className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Spot Price (S)</Label>
-                    <Input type="number" value={inputs.spotPrice} onChange={e => updateInput('spotPrice', e.target.value)} className="font-mono h-9" />
+                    <Label htmlFor="opt-spot-price" className="text-xs text-muted-foreground">Spot Price (S)</Label>
+                    <Input id="opt-spot-price" type="number" value={inputs.spotPrice} onChange={e => updateInput('spotPrice', e.target.value)} className="font-mono h-9" />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Strike (K)</Label>
-                    <Input type="number" value={inputs.strikePrice} onChange={e => updateInput('strikePrice', e.target.value)} className="font-mono h-9" />
+                    <Label htmlFor="opt-strike-price" className="text-xs text-muted-foreground">Strike (K)</Label>
+                    <Input id="opt-strike-price" type="number" value={inputs.strikePrice} onChange={e => updateInput('strikePrice', e.target.value)} className="font-mono h-9" />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Risk-Free Rate (%)</Label>
-                    <Input type="number" value={inputs.riskFreeRate} onChange={e => updateInput('riskFreeRate', e.target.value)} className="font-mono h-9" step="0.1" />
+                    <Label htmlFor="opt-risk-free-rate" className="text-xs text-muted-foreground">Risk-Free Rate (%)</Label>
+                    <Input id="opt-risk-free-rate" type="number" value={inputs.riskFreeRate} onChange={e => updateInput('riskFreeRate', e.target.value)} className="font-mono h-9" step="0.1" />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Div. Yield (%)</Label>
-                    <Input type="number" value={inputs.dividendYield} onChange={e => updateInput('dividendYield', e.target.value)} className="font-mono h-9" step="0.1" />
+                    <Label htmlFor="opt-dividend-yield" className="text-xs text-muted-foreground">Div. Yield (%)</Label>
+                    <Input id="opt-dividend-yield" type="number" value={inputs.dividendYield} onChange={e => updateInput('dividendYield', e.target.value)} className="font-mono h-9" step="0.1" />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Volatility σ (%)</Label>
-                    <Input type="number" value={inputs.volatility} onChange={e => updateInput('volatility', e.target.value)} className="font-mono h-9" step="0.5" />
+                    <Label htmlFor="opt-volatility" className="text-xs text-muted-foreground">Volatility σ (%)</Label>
+                    <Input id="opt-volatility" type="number" value={inputs.volatility} onChange={e => updateInput('volatility', e.target.value)} className="font-mono h-9" step="0.5" />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Expiry Date</Label>
-                    <Input type="date" value={inputs.expiryDate} onChange={e => updateInput('expiryDate', e.target.value)} className="font-mono h-9" />
+                    <Label htmlFor="opt-expiry-date" className="text-xs text-muted-foreground">Expiry Date</Label>
+                    <Input id="opt-expiry-date" type="date" value={inputs.expiryDate} onChange={e => updateInput('expiryDate', e.target.value)} className="font-mono h-9" />
                   </div>
                 </div>
 
                 <Separator />
 
                 <div className="space-y-1">
-                  <Label className="text-xs text-muted-foreground">Exercise Style</Label>
+                  <Label htmlFor="opt-exercise-style" className="text-xs text-muted-foreground">Exercise Style</Label>
                   <Select value={inputs.exerciseStyle} onValueChange={v => updateInput('exerciseStyle', v)}>
-                    <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="opt-exercise-style" className="h-9"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="european">European</SelectItem>
                       <SelectItem value="american">American</SelectItem>
@@ -289,12 +294,12 @@ export default function OptionsPricing() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Binomial Steps</Label>
-                    <Input type="number" value={inputs.binomialSteps} onChange={e => updateInput('binomialSteps', e.target.value)} className="font-mono h-9" />
+                    <Label htmlFor="opt-binomial-steps" className="text-xs text-muted-foreground">Binomial Steps</Label>
+                    <Input id="opt-binomial-steps" type="number" value={inputs.binomialSteps} onChange={e => updateInput('binomialSteps', e.target.value)} className="font-mono h-9" />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">MC Simulations</Label>
-                    <Input type="number" value={inputs.monteCarloSims} onChange={e => updateInput('monteCarloSims', e.target.value)} className="font-mono h-9" />
+                    <Label htmlFor="opt-monte-carlo-sims" className="text-xs text-muted-foreground">MC Simulations</Label>
+                    <Input id="opt-monte-carlo-sims" type="number" value={inputs.monteCarloSims} onChange={e => updateInput('monteCarloSims', e.target.value)} className="font-mono h-9" />
                   </div>
                 </div>
 
