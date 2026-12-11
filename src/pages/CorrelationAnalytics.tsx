@@ -110,14 +110,14 @@ export default function CorrelationAnalytics() {
               <CardContent className="space-y-4">
                 <Slider min={a.firstValid} max={a.res.dates.length - 1} step={1} value={[t]} onValueChange={([v]) => setIdx(v)} aria-label="Estimation date" aria-valuetext={a.res.dates[t]} />
                 <div className="grid gap-6 md:grid-cols-2">
-                  <div>
+                  <div className="min-w-0">
                     <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Correlation</div>
                     <Table className="text-xs"><TableHeader><TableRow><TableHead />{a.rets.tickers.map((x) => <TableHead key={x} className="font-mono">{x}</TableHead>)}</TableRow></TableHeader>
                       <TableBody>{a.rets.tickers.map((x, i) => <TableRow key={x}><TableCell className="font-mono">{x}</TableCell>
                         {R![i].map((v, j) => <TableCell key={j} className="font-mono" style={{ backgroundColor: v === null ? undefined : `hsl(var(${v >= 0 ? '--long' : '--short'}) / ${Math.abs(v) * 0.35})` }} title={v === null ? 'Unavailable: zero variance in window' : undefined}>{fmt(v, 2)}</TableCell>)}
                       </TableRow>)}</TableBody></Table>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="mb-1 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                       Covariance {annual ? '(annualized ×252)' : '(daily)'}
                       <ToggleGroup type="single" size="sm" value={annual ? 'a' : 'd'} onValueChange={(v) => v && setAnnual(v === 'a')}>
