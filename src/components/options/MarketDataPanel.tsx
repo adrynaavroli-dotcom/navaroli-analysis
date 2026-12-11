@@ -181,7 +181,7 @@ export function MarketDataPanel({
               <>
                 <div className="flex items-center gap-3 flex-wrap">
                   <Select value={selectedExpiration} onValueChange={handleExpirationChange}>
-                    <SelectTrigger className="w-44">
+                    <SelectTrigger className="w-44" aria-label="Expiration date">
                       <SelectValue placeholder="Expiration" />
                     </SelectTrigger>
                     <SelectContent>

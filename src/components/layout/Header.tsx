@@ -82,6 +82,9 @@ export function Header() {
             variant="ghost"
             size="icon"
             className="h-9 w-9"
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls={mobileMenuOpen ? 'mobile-navigation' : undefined}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -91,7 +94,7 @@ export function Header() {
 
       {/* Mobile Navigation */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t bg-background animate-fade-in">
+        <div id="mobile-navigation" className="md:hidden border-t bg-background animate-fade-in">
           <nav className="container py-3 flex flex-col gap-1">
             {navLinks.map((link) => (
               <Link

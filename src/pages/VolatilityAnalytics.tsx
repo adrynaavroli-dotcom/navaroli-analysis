@@ -92,9 +92,9 @@ export default function VolatilityAnalytics() {
             <CardDescription>Daily closes from Yahoo Finance. International tickers use suffixes (SAN.MC, MC.PA, VOD.L).</CardDescription></CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-col sm:flex-row gap-2">
-              <Input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && load()} placeholder="AAPL, SPY, SAN.MC…" className="sm:max-w-xs font-mono" />
+              <Input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && load()} placeholder="AAPL, SPY, SAN.MC…" className="sm:max-w-xs font-mono" aria-label="Ticker symbol" />
               <Select value={period} onValueChange={setPeriod}>
-                <SelectTrigger className="sm:w-28"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="sm:w-28" aria-label="Price history period"><SelectValue /></SelectTrigger>
                 <SelectContent>{['1y', '2y', '5y'].map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
               </Select>
               <Button onClick={load} disabled={isFetching || invalid || !input.trim()}>
@@ -245,7 +245,7 @@ export default function VolatilityAnalytics() {
               <CardHeader className="flex flex-row items-start justify-between gap-2">
                 <div><CardTitle className="text-base">6. Diagnostics</CardTitle><CardDescription>Jarque-Bera normality test</CardDescription></div>
                 <Select value={String(alpha)} onValueChange={(v) => setAlpha(+v)}>
-                  <SelectTrigger className="w-24 h-8"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="w-24 h-8" aria-label="Significance level"><SelectValue /></SelectTrigger>
                   <SelectContent>{[0.01, 0.05, 0.1].map((x) => <SelectItem key={x} value={String(x)}>α = {x * 100}%</SelectItem>)}</SelectContent>
                 </Select>
               </CardHeader>

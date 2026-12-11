@@ -75,7 +75,7 @@ export default function CorrelationAnalytics() {
           <CardContent className="space-y-3">
             <div className="flex flex-wrap gap-2">
               <Input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && load()} className="w-80 font-mono" aria-label="Tickers" />
-              <Select value={period} onValueChange={setPeriod}><SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
+              <Select value={period} onValueChange={setPeriod}><SelectTrigger className="w-24" aria-label="Price history period"><SelectValue /></SelectTrigger>
                 <SelectContent>{['1y', '2y', '5y'].map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select>
               <ToggleGroup type="single" value={estimator} onValueChange={(v) => v && setEstimator(v as 'rolling' | 'ewma')}>
                 <ToggleGroupItem value="rolling" className="text-xs">Rolling</ToggleGroupItem>
@@ -108,7 +108,7 @@ export default function CorrelationAnalytics() {
                 <CardDescription>{estimator === 'ewma' ? `EWMA (λ=${EWMA_COV_LAMBDA}) uses returns up to the previous date, seeded with the sample covariance of the first 20 returns.` : `Estimate uses the ${window} returns ending on this date.`} Earlier dates have no estimate (warm-up).</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <Slider min={a.firstValid} max={a.res.dates.length - 1} step={1} value={[t]} onValueChange={([v]) => setIdx(v)} aria-label="Estimation date" />
+                <Slider min={a.firstValid} max={a.res.dates.length - 1} step={1} value={[t]} onValueChange={([v]) => setIdx(v)} aria-label="Estimation date" aria-valuetext={a.res.dates[t]} />
                 <div className="grid gap-6 md:grid-cols-2">
                   <div>
                     <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Correlation</div>
@@ -136,7 +136,7 @@ export default function CorrelationAnalytics() {
             <Card>
               <CardHeader className="flex-row items-center justify-between space-y-0">
                 <div><CardTitle className="text-base">3. Pairwise correlation ({estimator === 'ewma' ? `EWMA λ=${EWMA_COV_LAMBDA}` : `rolling ${window}D`})</CardTitle><CardDescription>Gaps = no estimate (warm-up or unavailable).</CardDescription></div>
-                <Select value={pair} onValueChange={setPair}><SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+                <Select value={pair} onValueChange={setPair}><SelectTrigger className="w-48" aria-label="Asset pair"><SelectValue /></SelectTrigger>
                   <SelectContent>{pairs.map((p) => <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>)}</SelectContent></Select>
               </CardHeader>
               <CardContent className="h-72">

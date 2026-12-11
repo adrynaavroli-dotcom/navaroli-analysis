@@ -82,14 +82,14 @@ export default function PortfolioOptimization() {
           <CardContent className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <Input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && load()} className="w-80 font-mono" aria-label="Tickers" />
-              <Select value={period} onValueChange={setPeriod}><SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
+              <Select value={period} onValueChange={setPeriod}><SelectTrigger className="w-24" aria-label="Price history period"><SelectValue /></SelectTrigger>
                 <SelectContent>{['1y', '2y', '5y'].map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select>
               <ToggleGroup type="single" value={estimator} onValueChange={(v) => v && setEstimator(v as 'rolling' | 'ewma')}>
                 <ToggleGroupItem value="rolling" className="text-xs">Rolling</ToggleGroupItem>
                 <ToggleGroupItem value="ewma" className="text-xs">EWMA</ToggleGroupItem>
               </ToggleGroup>
               {estimator === 'rolling' && (
-                <Select value={String(window)} onValueChange={(v) => setWindow(Number(v))}><SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
+                <Select value={String(window)} onValueChange={(v) => setWindow(Number(v))}><SelectTrigger className="w-24" aria-label="Rolling window length"><SelectValue /></SelectTrigger>
                   <SelectContent>{[60, 120, 252].map((w) => <SelectItem key={w} value={String(w)}>{w}d</SelectItem>)}</SelectContent></Select>
               )}
               <ToggleGroup type="single" value={longOnly ? 'long' : 'free'} onValueChange={(v) => v && setLongOnly(v === 'long')}>
@@ -101,7 +101,7 @@ export default function PortfolioOptimization() {
             {longOnly && (
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="w-36">Max weight per asset: {(maxWeight * 100).toFixed(0)}%</span>
-                <Slider value={[maxWeight * 100]} min={20} max={100} step={5} onValueChange={([v]) => setMaxWeight(v / 100)} className="w-56" aria-label="Max weight" />
+                <Slider value={[maxWeight * 100]} min={20} max={100} step={5} onValueChange={([v]) => setMaxWeight(v / 100)} className="w-56" aria-label="Max weight per asset" aria-valuetext={`${(maxWeight * 100).toFixed(0)}%`} />
               </div>
             )}
           </CardContent>
