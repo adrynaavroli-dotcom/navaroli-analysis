@@ -248,7 +248,7 @@ export function LBOModelPanel({ years, currentPrice, sharesOutstanding }: LBOMod
             {/* Entry/Exit Multiples */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-sm">Entry EV/EBITDA</Label>
+                <Label id="lbo-entry-ev-ebitda-label" className="text-sm">Entry EV/EBITDA</Label>
                 <div className="flex items-center gap-2">
                   <Slider
                     value={[entryMultiple]}
@@ -257,6 +257,8 @@ export function LBOModelPanel({ years, currentPrice, sharesOutstanding }: LBOMod
                     max={15}
                     step={0.5}
                     className="flex-1"
+                    aria-labelledby="lbo-entry-ev-ebitda-label"
+                    aria-valuetext={`${entryMultiple}x`}
                   />
                   <span className="w-12 text-right font-mono text-sm">{entryMultiple}x</span>
                 </div>
@@ -265,7 +267,7 @@ export function LBOModelPanel({ years, currentPrice, sharesOutstanding }: LBOMod
                 </div>
               </div>
               <div className="space-y-2">
-                <Label className="text-sm">Exit EV/EBITDA</Label>
+                <Label id="lbo-exit-ev-ebitda-label" className="text-sm">Exit EV/EBITDA</Label>
                 <div className="flex items-center gap-2">
                   <Slider
                     value={[exitMultiple]}
@@ -274,6 +276,8 @@ export function LBOModelPanel({ years, currentPrice, sharesOutstanding }: LBOMod
                     max={15}
                     step={0.5}
                     className="flex-1"
+                    aria-labelledby="lbo-exit-ev-ebitda-label"
+                    aria-valuetext={`${exitMultiple}x`}
                   />
                   <span className="w-12 text-right font-mono text-sm">{exitMultiple}x</span>
                 </div>
@@ -285,7 +289,7 @@ export function LBOModelPanel({ years, currentPrice, sharesOutstanding }: LBOMod
 
             {/* Leverage */}
             <div className="space-y-2">
-              <Label className="text-sm">Leverage (Debt/EBITDA)</Label>
+              <Label id="lbo-leverage-debt-ebitda-label" className="text-sm">Leverage (Debt/EBITDA)</Label>
               <div className="flex items-center gap-2">
                 <Slider
                   value={[leverageRatio]}
@@ -294,6 +298,8 @@ export function LBOModelPanel({ years, currentPrice, sharesOutstanding }: LBOMod
                   max={8}
                   step={0.5}
                   className="flex-1"
+                  aria-labelledby="lbo-leverage-debt-ebitda-label"
+                  aria-valuetext={`${leverageRatio}x`}
                 />
                 <span className="w-12 text-right font-mono text-sm">{leverageRatio}x</span>
               </div>
@@ -305,7 +311,7 @@ export function LBOModelPanel({ years, currentPrice, sharesOutstanding }: LBOMod
             {/* Interest Rate & Holding Period */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-sm">Interest Rate</Label>
+                <Label id="lbo-interest-rate-label" className="text-sm">Interest Rate</Label>
                 <div className="flex items-center gap-2">
                   <Slider
                     value={[interestRate]}
@@ -314,12 +320,14 @@ export function LBOModelPanel({ years, currentPrice, sharesOutstanding }: LBOMod
                     max={15}
                     step={0.5}
                     className="flex-1"
+                    aria-labelledby="lbo-interest-rate-label"
+                    aria-valuetext={`${interestRate}%`}
                   />
                   <span className="w-12 text-right font-mono text-sm">{interestRate}%</span>
                 </div>
               </div>
               <div className="space-y-2">
-                <Label className="text-sm">Holding Period</Label>
+                <Label id="lbo-holding-period-label" className="text-sm">Holding Period</Label>
                 <div className="flex items-center gap-2">
                   <Slider
                     value={[holdingPeriod]}
@@ -328,6 +336,8 @@ export function LBOModelPanel({ years, currentPrice, sharesOutstanding }: LBOMod
                     max={7}
                     step={1}
                     className="flex-1"
+                    aria-labelledby="lbo-holding-period-label"
+                    aria-valuetext={`${holdingPeriod} yrs`}
                   />
                   <span className="w-12 text-right font-mono text-sm">{holdingPeriod} yrs</span>
                 </div>
@@ -346,7 +356,7 @@ export function LBOModelPanel({ years, currentPrice, sharesOutstanding }: LBOMod
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
-              <Label className="text-sm">EBITDA Growth Rate</Label>
+              <Label id="lbo-ebitda-growth-rate-label" className="text-sm">EBITDA Growth Rate</Label>
               <div className="flex items-center gap-2">
                 <Slider
                   value={[ebitdaGrowth]}
@@ -355,13 +365,15 @@ export function LBOModelPanel({ years, currentPrice, sharesOutstanding }: LBOMod
                   max={20}
                   step={1}
                   className="flex-1"
+                  aria-labelledby="lbo-ebitda-growth-rate-label"
+                  aria-valuetext={`${ebitdaGrowth}%`}
                 />
                 <span className="w-12 text-right font-mono text-sm">{ebitdaGrowth}%</span>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label className="text-sm">Revenue Growth Rate</Label>
+              <Label id="lbo-revenue-growth-rate-label" className="text-sm">Revenue Growth Rate</Label>
               <div className="flex items-center gap-2">
                 <Slider
                   value={[revenueGrowth]}
@@ -370,13 +382,15 @@ export function LBOModelPanel({ years, currentPrice, sharesOutstanding }: LBOMod
                   max={20}
                   step={1}
                   className="flex-1"
+                  aria-labelledby="lbo-revenue-growth-rate-label"
+                  aria-valuetext={`${revenueGrowth}%`}
                 />
                 <span className="w-12 text-right font-mono text-sm">{revenueGrowth}%</span>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label className="text-sm">FCF Conversion (% of EBITDA)</Label>
+              <Label id="lbo-fcf-conversion-of-ebitda-label" className="text-sm">FCF Conversion (% of EBITDA)</Label>
               <div className="flex items-center gap-2">
                 <Slider
                   value={[fcfConversion]}
@@ -385,6 +399,8 @@ export function LBOModelPanel({ years, currentPrice, sharesOutstanding }: LBOMod
                   max={80}
                   step={5}
                   className="flex-1"
+                  aria-labelledby="lbo-fcf-conversion-of-ebitda-label"
+                  aria-valuetext={`${fcfConversion}%`}
                 />
                 <span className="w-12 text-right font-mono text-sm">{fcfConversion}%</span>
               </div>

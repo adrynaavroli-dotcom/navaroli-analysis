@@ -408,7 +408,7 @@ export default function ValuationEngine() {
               <DialogContent className="max-w-6xl max-h-[95vh] overflow-y-auto">
                 <DialogHeader>
                   <div className="flex items-center gap-3">
-                    <Button variant="ghost" size="sm" onClick={() => setSelectedWorkspace(null)}>
+                    <Button variant="ghost" size="sm" aria-label="Back to workspaces" onClick={() => setSelectedWorkspace(null)}>
                       <ArrowLeft className="h-4 w-4" />
                     </Button>
                     <DialogTitle>{selectedWorkspace.ticker} - {selectedWorkspace.company_name}</DialogTitle>

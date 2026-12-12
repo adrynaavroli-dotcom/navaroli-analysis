@@ -104,7 +104,7 @@ export function SensitivityHeatmap({ years, sharesOutstanding, currentPrice }: S
       {/* Growth Rate Control */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium">Base FCF Growth Rate (Stage 1)</CardTitle>
+          <CardTitle id="sensitivity-base-growth-label" className="text-sm font-medium">Base FCF Growth Rate (Stage 1)</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-4">
@@ -115,6 +115,8 @@ export function SensitivityHeatmap({ years, sharesOutstanding, currentPrice }: S
               max={40}
               step={1}
               className="flex-1"
+              aria-labelledby="sensitivity-base-growth-label"
+              aria-valuetext={`${baseGrowthRate}%`}
             />
             <span className="text-sm font-mono w-16 text-right">{baseGrowthRate}%</span>
           </div>

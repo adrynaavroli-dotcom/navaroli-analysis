@@ -168,7 +168,7 @@ export function DCFModelPanel({ years, currentPrice, sharesOutstanding }: DCFMod
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="wacc" className="text-xs">WACC (%)</Label>
+                <Label id="dcf-wacc-label" className="text-xs">WACC (%)</Label>
                 <div className="flex items-center gap-3">
                   <Slider
                     value={[wacc]}
@@ -177,13 +177,15 @@ export function DCFModelPanel({ years, currentPrice, sharesOutstanding }: DCFMod
                     max={20}
                     step={0.5}
                     className="flex-1"
+                    aria-labelledby="dcf-wacc-label"
+                    aria-valuetext={`${wacc}%`}
                   />
                   <span className="text-sm font-mono w-12 text-right">{wacc}%</span>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="terminalGrowth" className="text-xs">Terminal Growth (%)</Label>
+                <Label id="dcf-terminal-growth-label" className="text-xs">Terminal Growth (%)</Label>
                 <div className="flex items-center gap-3">
                   <Slider
                     value={[terminalGrowth]}
@@ -192,6 +194,8 @@ export function DCFModelPanel({ years, currentPrice, sharesOutstanding }: DCFMod
                     max={5}
                     step={0.25}
                     className="flex-1"
+                    aria-labelledby="dcf-terminal-growth-label"
+                    aria-valuetext={`${terminalGrowth}%`}
                   />
                   <span className="text-sm font-mono w-12 text-right">{terminalGrowth}%</span>
                 </div>
@@ -273,9 +277,12 @@ export function DCFModelPanel({ years, currentPrice, sharesOutstanding }: DCFMod
                     max={50}
                     step={1}
                     className="flex-1"
+                    aria-label={`Year ${idx + 1} growth rate`}
+                    aria-valuetext={`${rate}%`}
                   />
                   <Input
                     type="number"
+                    aria-label={`Year ${idx + 1} growth rate (%)`}
                     value={rate}
                     onChange={(e) => handleGrowthRateChange(idx, parseFloat(e.target.value) || 0)}
                     className="w-16 h-7 text-xs text-right"

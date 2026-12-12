@@ -144,6 +144,7 @@ export function CacheStatusIndicator({
                 variant="ghost"
                 size="icon"
                 className="h-7 w-7"
+                aria-label="Refresh and sync data"
                 onClick={onRefresh}
                 disabled={isRefreshing || isSyncing}
               >
