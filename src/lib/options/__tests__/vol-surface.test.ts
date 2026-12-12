@@ -86,6 +86,8 @@ describe('implied volatility surface', () => {
     const call100 = quotes.find(q => q.expiration === '2027-06-18' && q.type === 'call' && q.strike === 100)!;
     const call102 = quotes.find(q => q.expiration === '2027-06-18' && q.type === 'call' && q.strike === 102)!;
     call102.price = call100.price + 0.5;
+    call102.bid = call102.price - 0.01;
+    call102.ask = call102.price + 0.01;
     const surface = buildVolSurface(quotes, opts);
     expect(surface).not.toBeNull();
     expect(surface!.stats.verticalSpreadRejected).toBe(1);

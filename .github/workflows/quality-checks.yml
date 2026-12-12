@@ -112,6 +112,23 @@ jobs:
         run: python validation/python/generate_options_phase1d_reference.py --output "$RUNNER_TEMP/options-phase1d-reference.json"
       - name: Compare IV recovery, quote controls and calendar variance
         run: bun validation/run-options-phase1d.ts "$RUNNER_TEMP/options-phase1d-reference.json"
+  options-phase1e-reference:
+    name: Options Pricing market forward and Black-76 independent SciPy benchmark
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned numerical reference dependencies
+        run: python -m pip install numpy==2.2.6 scipy==1.15.3
+      - name: Generate independent market-forward and Black-76 fixture
+        run: python validation/python/generate_options_phase1e_reference.py --output "$RUNNER_TEMP/options-phase1e-reference.json"
+      - name: Compare forward, IV, repricing, OTM selection and calendar variance
+        run: bun validation/run-options-phase1e.ts "$RUNNER_TEMP/options-phase1e-reference.json"
   fnd001-db:
     name: FND-001 M1.1 database and access tests (ephemeral Supabase stack)
     # Isolated by construction: a throwaway Supabase stack inside the runner. No

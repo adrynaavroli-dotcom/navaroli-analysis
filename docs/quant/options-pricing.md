@@ -97,25 +97,55 @@ The exercise style is pre-selected from the asset type and ticker suffix (`infer
 
 The volatility smile chart in the Market Data panel (DER-004) plots Yahoo's reported implied volatility by strike for one expiry, keeping contracts with reported IV > 0.1% and volume > 0. No solving, interpolation, smoothing or arbitrage check is applied to it.
 
-## 8. Implied volatility and the 3D surface (DER-003, DER-005) — `vol-surface.ts`, `fetch-vol-surface`
+## 8. Market-implied volatility and the 3D surface (DER-003, DER-005)
 
-Data (server function `fetch-vol-surface`): Yahoo Finance option chains for the ticker, first 8 listed expirations at most. Per contract the price is the mid (bid + ask)/2 when both are positive, otherwise the last traded price; contracts with no positive price are dropped. Spot is Yahoo's `regularMarketPrice`. T = (expiry timestamp − now) / 365 days; expired dates are skipped. The data is a live snapshot: no timestamp, staleness check or stored copy is kept.
+### 8.1 Data source and quote convention
 
-Processing (`buildVolSurface()`), in order:
+The fetch-vol-surface Edge Function retrieves the first eight available Yahoo Finance expirations. Time to expiry is calculated from the expiry timestamp using calendar days / 365; no exchange-specific exercise, settlement or day-count calendar is applied.
 
-1. Validate ISO expiry, option type, finite numeric fields, positive strike/T/price, non-negative bid/ask/volume/open interest/Yahoo IV, and crossed markets (bid > ask when both are positive). First exclude all copies of duplicate same-side contracts (same expiry, type and strike), irrespective of their reported T; this avoids allowing one copy to survive merely because another has an inconsistent time-to-expiry value. Then exclude unique quotes whose T differs from the expiry median by more than 1e−10 years.
-2. Group by expiry; forward F₀ = S·e^{(r−q)T} using the flat r and q typed on the page.
-3. Apply a vertical-spread monotonicity screen per expiry and option type: as strike increases, calls must be non-increasing in price and puts non-decreasing. The screen compares each quote with the previous kept quote and rejects the violating quote. This is a limited quote-quality condition, not a proof of absence of arbitrage.
-4. Keep |k| = |ln(K/F₀)| ≤ 0.6; keep calls with K ≥ 0.98·F₀ and puts with K ≤ 1.02·F₀ (OTM-side filter).
-5. Implied volatility by bisection on the Black-Scholes price of section 3: bracket σ ∈ [0.005, 5], stop when |price error| < 1e−6 or bracket width < 1e−6, at most 100 iterations. Quotes below discounted intrinsic value or at/above the theoretical upper bound, and quotes without a root in the bracket, are dropped. Solutions with σ ≤ 0.0075 or σ ≥ 4.9 are dropped.
-6. Where a call and a put share a strike, average their IVs; retain the OTM-side quote's market fields for hover display. An expiry needs at least 4 unique strikes; the surface needs at least 2 expiries with distinct increasing T.
-7. For each expiry, interpolate IVs and prices linearly onto a 40-point common display grid, with no extrapolation. Apply a centred 3-point moving average to IV along the grid; missing cells remain null.
-8. Calendar total variance is constrained on a separate common log-moneyness grid: w(k,T) = σ(k,T)²·T is made non-decreasing with maturity at each fixed k by raising a later value where necessary. This check is independent of the selected display axis. For a strike display, the calendar-adjusted log-moneyness surface is mapped back to strike for each expiry.
-9. `connectgaps: false`: empty cells remain visually distinct. No interpolation across maturities is performed. Hover "Option Price" is an interpolated OTM market quote, not a model re-price.
+For the surface, only a valid two-sided market is accepted: bid > 0, ask > 0, ask >= bid, and mid = (bid + ask) / 2. Relative spread = (ask - bid) / mid must be <= 75%. A last traded price is not substituted when a valid two-sided market is unavailable. The 75% threshold is an initial configurable research threshold, not a universal liquidity standard. Yahoo volume and open interest are retained as diagnostics, but this phase does not yet impose separate minimum volume/open-interest thresholds or quote-age limits.
 
-Diagnostics distinguish invalid/duplicate quotes, vertical-spread rejections, moneyness/wing exclusions, IV-solver exclusions, unique solved strike points and calendar-adjusted nodes.
+### 8.2 Market-implied forward from put-call parity
 
-Limitations: no butterfly convexity check, put-call parity check, bid-ask/volume/open-interest liquidity filter, quote freshness test, parametric fit (e.g. SVI), or post-smoothing arbitrage check. The surface is not guaranteed to be free of static arbitrage.
+For matched European call and put quotes at the same strike and expiry:
+
+C(K,T) - P(K,T) = D(0,T) [F(0,T) - K]
+
+With a flat, continuously compounded rate D(0,T) = exp(-rT). Therefore:
+
+F_hat(K,T) = K + exp(rT) [C_mid(K,T) - P_mid(K,T)]
+
+The builder matches valid two-sided call/put mid quotes by expiry and strike, computes the strike-level forward, ranks pairs by absolute relative distance |K / S - 1|, and takes the median of up to the five nearest matched pairs. At least three valid matched pairs are required for an expiry. The median absolute deviation (MAD), pair count and pair-level forwards are returned as diagnostics. A missing or unstable forward does not silently fall back to the theoretical spot/carry forward; that expiry is excluded.
+
+The theoretical comparison is F_theoretical = S exp[(r-q)T]. The implied carry reported for context is q_hat = r - ln(F_hat / S) / T. It is a market-implied carry residual, not necessarily a forecast of the physical dividend yield. It may also reflect funding, borrow, early-exercise, quote and microstructure effects.
+
+### 8.3 Black-76 implied volatility
+
+For a forward F, strike K, continuously compounded rate r, volatility sigma and maturity T:
+
+d1 = [ln(F/K) + (sigma^2/2)T] / (sigma sqrt(T))
+d2 = d1 - sigma sqrt(T)
+
+C = exp(-rT) [F N(d1) - K N(d2)]
+P = exp(-rT) [K N(-d2) - F N(-d1)]
+
+The market IV is the positive sigma solving Black76(F,K,r,sigma,T,type) - mid_market = 0. The solver uses bisection on sigma in [1e-4, 5], tolerance 1e-6 (price error or bracket width), and at most 100 iterations. It first checks discounted no-arbitrage bounds: call exp(-rT) max(F-K,0) <= C < exp(-rT) F; put exp(-rT) max(K-F,0) <= P < exp(-rT) K.
+
+Prices outside the bounds, or without a bracketed root, are rejected. The implementation uses the existing normal-CDF approximation via the forward identity with BSM: Black76(F,K,r,sigma,T) = exp(-rT) times BSM(F,K,0,0,sigma,T).
+
+### 8.4 OTM selection, log-moneyness and surface
+
+Only the strictly out-of-the-money side is used: put when K < F_hat; call when K >= F_hat. This avoids using both sides of the same strike as separate observations. For each accepted quote k = ln(K / F_hat) and w(k,T) = sigma_impl(k,T)^2 T.
+
+The existing Phase 1D processing remains: duplicate and inconsistent-expiry screening; vertical-spread price monotonicity screen; no-extrapolation linear interpolation per expiry; centred three-point smoothing; and non-decreasing total variance on a common fixed-k grid. The 3D display can use strike or log-moneyness. The forward, theoretical-forward comparison, implied carry, selected pair count and MAD are displayed by expiry.
+
+### 8.5 Explicit methodological limits
+
+The market-forward / Black-76 step assumes European put-call parity. Yahoo single-stock options may be American-style; early-exercise premia, discrete dividends, hard-to-borrow effects or mismatched settlement conventions can bias the estimated forward. Results should not be treated as exchange-calibrated forwards.
+
+This phase does not yet implement a term structure of discount factors or a collateral-consistent discount curve; exchange-specific day count, calendars or exact exercise/settlement cut-offs; quote timestamp/freshness checks or dedicated volume/open-interest minimums; weighted forward estimation, robust outlier winsorisation or a full pair-level dispersion gate beyond MAD reporting; butterfly convexity, density positivity or full static-arbitrage projection; parametric SVI calibration or repricing metrics; or a smooth maturity interpolation or an arbitrage-free surface guarantee.
+
+The calendar total-variance correction is an approximate grid adjustment, not an arbitrage-free projection. This phase is a market-data research implementation, not a production volatility surface or a trading/risk system.
 
 ## 9. Assumptions
 
@@ -158,6 +188,7 @@ Implementation: Abramowitz-Stegun CDF approximation; finite tree (n steps) and f
 |---|---|
 | Options unit tests | Added; PR CI result pending review |
 | Empirical Monte Carlo interval coverage study | Not implemented |
-| Butterfly / parity / liquidity and quote-freshness checks on surface | Not implemented |
+| Butterfly convexity, density positivity, quote freshness and volume/open-interest thresholds | Not implemented |
+| SVI calibration and model repricing | Not implemented |
 | Original Python source of the port | Not in repository |
 | Model version and data snapshot | Not defined |
