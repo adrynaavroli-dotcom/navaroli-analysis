@@ -146,8 +146,9 @@ export function VolatilitySurface({ defaultTicker = '', riskFreeRate, dividendYi
         <CardContent className="space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">Ticker</Label>
+              <Label htmlFor="surface-ticker" className="text-xs">Ticker</Label>
               <Input
+                id="surface-ticker"
                 value={ticker}
                 onChange={(e) => setTicker(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && fetchSurface()}
@@ -156,9 +157,9 @@ export function VolatilitySurface({ defaultTicker = '', riskFreeRate, dividendYi
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">X-Axis</Label>
+              <Label htmlFor="surface-axis" className="text-xs">X-Axis</Label>
               <Select value={axis} onValueChange={(v) => setAxis(v as SurfaceAxis)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="surface-axis"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="logMoneyness">Log-Moneyness (k)</SelectItem>
                   <SelectItem value="strike">Strike (K)</SelectItem>
@@ -166,9 +167,9 @@ export function VolatilitySurface({ defaultTicker = '', riskFreeRate, dividendYi
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Color Scale</Label>
+              <Label htmlFor="surface-colorscale" className="text-xs">Color Scale</Label>
               <Select value={colorscale} onValueChange={(v) => setColorscale(v as ColorScale)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="surface-colorscale"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Viridis">Viridis</SelectItem>
                   <SelectItem value="Jet">Jet</SelectItem>
@@ -182,7 +183,7 @@ export function VolatilitySurface({ defaultTicker = '', riskFreeRate, dividendYi
                   : <><RefreshCw className="h-4 w-4 mr-2" /> Build Surface</>}
               </Button>
               {surface && (
-                <Button variant="outline" size="icon" onClick={exportPng} title="Export PNG">
+                <Button variant="outline" size="icon" onClick={exportPng} title="Export PNG" aria-label="Export volatility surface as PNG">
                   <Download className="h-4 w-4" />
                 </Button>
               )}
@@ -213,6 +214,12 @@ export function VolatilitySurface({ defaultTicker = '', riskFreeRate, dividendYi
               {surface.stats.invalidQuotes > 0 && (
                 <Badge variant="secondary">{surface.stats.invalidQuotes} invalid / duplicate quotes</Badge>
               )}
+              {surface.stats.quoteQualityRejected > 0 && (
+                <Badge variant="secondary">{surface.stats.quoteQualityRejected} missing / wide-spread quotes</Badge>
+              )}
+              {surface.stats.forwardRejectedExpiries > 0 && (
+                <Badge variant="secondary">{surface.stats.forwardRejectedExpiries} expiries without robust forward</Badge>
+              )}
               {surface.stats.verticalSpreadRejected > 0 && (
                 <Badge variant="secondary">{surface.stats.verticalSpreadRejected} vertical-spread rejections</Badge>
               )}
@@ -230,6 +237,38 @@ export function VolatilitySurface({ defaultTicker = '', riskFreeRate, dividendYi
         </CardContent>
       </Card>
 
+      {surface && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Market-implied forwards by expiry</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {surface.forwards.map((item) => (
+                <div key={item.expiration} className="rounded-md border p-3 space-y-1">
+                  <div className="text-xs font-medium text-muted-foreground">{item.expiration}</div>
+                  <div className="font-mono text-lg">F = {item.forward.toFixed(4)}</div>
+                  <div className="text-xs text-muted-foreground">
+                    Theoretical F: {item.theoreticalForward.toFixed(4)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Implied carry: {(item.impliedCarry * 100).toFixed(3)}%
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {item.usedPairs}/{item.pairedStrikes} matched pairs · MAD {item.medianAbsoluteDeviation.toFixed(5)}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              Forward estimates use the median of up to five matched near-the-money call/put pairs.
+              At least three valid pairs are required for an expiry; the theoretical spot/carry forward
+              is shown only as a comparison.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
       {surface ? (
         <Card>
           <CardContent className="pt-4">
@@ -243,10 +282,15 @@ export function VolatilitySurface({ defaultTicker = '', riskFreeRate, dividendYi
               />
             </div>
             <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">
-              Implied volatilities are solved from Yahoo option quotes using inverse European Black-Scholes.
-              A vertical-spread monotonicity screen rejects calls increasing and puts decreasing with strike;
-              this is not a full static-arbitrage test. Calendar total variance w(k,T) = σ²T is constrained
-              at fixed log-moneyness k. Missing cells are not extrapolated or connected. Drag to rotate, scroll to zoom.
+              Implied volatilities are solved from two-sided Yahoo bid/ask mid quotes using Black-76 and
+              market-implied forwards estimated from put-call parity. Quotes without a valid two-sided
+              market or with relative spread above 75% are excluded. Only the out-of-the-money side is used.
+              The parity/Black-76 construction assumes European options; Yahoo equity options may be American
+              and early exercise or discrete dividends can bias the inferred forward and volatility.
+              The vertical-spread screen checks monotonicity only, not butterfly convexity or full static
+              arbitrage. Calendar total variance w(k,T) = σ²T is adjusted to be non-decreasing at fixed
+              log-moneyness. This grid adjustment is approximate and is not an arbitrage-free guarantee.
+              Missing cells are not extrapolated or connected. Drag to rotate, scroll to zoom.
             </p>
           </CardContent>
         </Card>

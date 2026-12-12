@@ -35,7 +35,9 @@ export function OptionsPricingMethodology() {
       { label: 'Rho (per 1 percentage point of r)', expr: 'ρ_call = K e^(−rT) T N(d₂) / 100     ρ_put = −K e^(−rT) T N(−d₂) / 100', note: 'All Greeks are the European Black-Scholes sensitivities, also when the exercise style is American.' },
       { label: 'CRR binomial tree', expr: 'Δt = T/n     u = e^(σ√Δt)     d = 1/u     p = (e^((r−q)Δt) − d)/(u − d)     V = e^(−rΔt)[p·V_up + (1 − p)·V_down]', note: 'Terminal nodes S·u^(n−i)·d^i with payoffs max(S_T − K, 0) and max(K − S_T, 0). American exercise: each node takes max(continuation, intrinsic), for calls and puts. European: continuation only.' },
       { label: 'Monte Carlo (European only)', expr: 'S_T = S·exp[(r − q − σ²/2)T + σ√T·Z],  Z ~ N(0,1)     C ≈ e^(−rT)·mean[max(S_T − K, 0)]     P ≈ e^(−rT)·mean[max(K − S_T, 0)]', note: 'Exact one-step terminal GBM; no intermediate path. Antithetic pairs (Z, −Z) are sampled and statistics use the pair-average payoff as the independent observation.' },
-      { label: 'Implied volatility and surface', expr: 'solve BS(σ) − price_market = 0 by bisection on σ ∈ [0.005, 5]     F₀ = S e^((r−q)T)     k = ln(K/F₀)     w = σ²T', note: 'Stops when the price error or bracket width is below 1e−6, at most 100 iterations.' },
+      { label: 'Black-76 on the market-implied forward', expr: 'd₁ = [ln(F/K) + σ²T/2] / (σ√T)     d₂ = d₁ − σ√T     C = e^(−rT)[F N(d₁) − K N(d₂)]     P = e^(−rT)[K N(−d₁) − F N(−d₂)]' },
+      { label: 'Forward from European put-call parity', expr: 'F̂(K,T) = K + e^(rT)[C_mid(K,T) − P_mid(K,T)]     F̂_T = median of up to 5 nearest matched strikes', note: 'At least three valid two-sided call/put pairs are required. The theoretical comparison remains F = S e^((r−q)T).' },
+      { label: 'Market implied volatility and surface', expr: 'solve Black76(F̂,K,r,σ,T,type) − mid_market = 0     k = ln(K/F̂)     w = σ²T', note: 'Bisection on σ ∈ [1e−4, 5], price/bracket tolerance 1e−6, at most 100 iterations. Only the strict OTM option is retained: put if K < F̂, call if K ≥ F̂.' },
     ]}
     data={<div className="space-y-3">
       <Group title="Entered by the user">
@@ -47,7 +49,7 @@ export function OptionsPricingMethodology() {
           'Market Data panel, "Apply": strike and expiry of the selected contract and Yahoo\'s own reported implied volatility for it. That implied volatility is not computed by this application.',
           'Market Data panel, realized volatility: from the historical-volatility function (1-year request).',
           'Volatility smile chart: Yahoo\'s reported implied volatility by strike for one expiry, keeping contracts with reported IV above 0.1% and volume above 0. No solving, interpolation, smoothing or arbitrage check is applied to it.',
-          '3D surface: option chains for at most the first 8 listed expirations. Price per contract is the mid (bid + ask)/2 when both are positive, otherwise the last traded price. Live snapshot; no timestamp, staleness check or stored copy.',
+          '3D surface: option chains for at most the first 8 listed expirations. Only valid two-sided bid/ask mids are used; quotes with a relative spread above 75% are excluded and last traded prices are not substituted. The forward is estimated per expiry from matched call/put mids. Live snapshot; no timestamp, staleness check or stored copy.',
         ]} />
       </Group>
       <Group title="Conventions">
@@ -78,14 +80,14 @@ export function OptionsPricingMethodology() {
       </Group>
       <Group title="3D implied-volatility surface, in order">
         <ol className="list-decimal space-y-1 pl-5">
-          <li>Group quotes by expiry; forward F₀ uses the flat r and q typed on the page.</li>
-          <li>Validate ISO expiry dates, option type, finite and positive strike/time/price, non-negative bid/ask/volume/open interest/Yahoo IV, and reject crossed markets. Quotes with inconsistent T in one expiry and all copies of duplicate same-side contracts are excluded.</li>
-          <li>Apply a vertical-spread monotonicity screen per expiry and option type: calls must be non-increasing and puts non-decreasing in strike. This is a limited quote-quality screen, not proof of absence of arbitrage.</li>
-          <li>Keep |k| ≤ 0.6 and the out-of-the-money side (calls K ≥ 0.98·F₀, puts K ≤ 1.02·F₀).</li>
-          <li>Solve implied volatility with the European Black-Scholes formula; reject prices outside theoretical bounds, quotes without a bracketed root, and σ ≤ 0.75% or σ ≥ 490%.</li>
-          <li>Where a call and put share a strike, average their IVs while retaining the out-of-the-money quote's market price for hover. Require at least 4 unique strikes per expiry and at least 2 expiries.</li>
-          <li>Build a 40-point common grid. Interpolate each expiry linearly with no extrapolation; smooth each slice with a centred 3-point moving average. Missing cells remain missing.</li>
-          <li>On a common log-moneyness grid, constrain total variance w(k,T) = σ²T to be non-decreasing with maturity at fixed k. This calculation is independent of whether the display axis is strike or log-moneyness; adjusted-node count is shown.</li>
+          <li>Group contracts by expiry, remove duplicate same-side contracts and quotes with inconsistent time-to-expiry.</li>
+          <li>Require positive two-sided bid and ask, non-crossed market and mid = (bid + ask)/2. Exclude relative bid-ask spreads above 75%; never substitute last traded price for a missing two-sided market.</li>
+          <li>Match call/put quotes at equal strikes. Estimate F̂(K,T) = K + e^(rT)(C_mid − P_mid); use the median of up to five matched strikes nearest spot and require at least three valid pairs. Expiries without this minimum are excluded and diagnosed.</li>
+          <li>Calculate market IV by inverting Black-76 with the estimated forward. Check discounted call/put no-arbitrage bounds and require a bracketed root on σ ∈ [1e−4, 5].</li>
+          <li>Retain only strict OTM quotes: puts K &lt; F̂ and calls K ≥ F̂. Calculate k = ln(K/F̂) and w = σ²T.</li>
+          <li>Apply the existing vertical-spread monotonicity screen (not a butterfly-convexity proof). Require at least four unique strikes per expiry and at least two expiries.</li>
+          <li>Build a 40-point common grid, interpolate linearly without extrapolation, and smooth each expiry slice with a centred 3-point moving average.</li>
+          <li>On a common fixed-k grid, make w(k,T) non-decreasing across available maturities. This is an approximate grid adjustment, not a complete arbitrage-free projection.</li>
         </ol>
         <p>No interpolation across maturities is computed. Empty grid cells are not connected in the chart. The hover "Option Price" is an interpolated OTM market quote, not a model re-price. Yahoo option quotes may be stale or illiquid; no freshness or liquidity filter is applied.</p>
       </Group>
@@ -104,8 +106,8 @@ export function OptionsPricingMethodology() {
       'Unsupported: exotic or path-dependent payoffs, barriers, Asians, digitals, multi-asset options.',
       'Very short expiries, very small σ√T, or deep in-/out-of-the-money combinations: numerical behaviour is not comprehensively tested.',
       'Monte Carlo 95% intervals are normal approximations and may under-cover for small samples or highly skewed payoffs; the seeded generator is reproducible but not cryptographically secure.',
-      'Surface: implied volatilities of American-style equity options are solved with the European formula, using flat user-typed r and q and possibly a stale last price.',
-      'Surface: the vertical-spread screen checks monotonicity only. There is no butterfly-convexity or put-call-parity check, no freshness or liquidity filter, no SVI/other parametric fit, and no arbitrage check after smoothing. It is not guaranteed free of static arbitrage.',
+      'Surface: the European put-call parity forward may be biased for American-style single-stock options, discrete dividends, borrow/funding or settlement mismatches. The rate is flat and maturity uses calendar-days/365.',
+      'Surface: market forward estimation uses European put-call parity, which may be biased for American-style single-stock options, discrete dividends or settlement mismatches. The 75% relative-spread limit is an initial project default (not specified numerically in the Master note); no quote-age or minimum volume/open-interest filter is applied. Vertical-spread monotonicity does not test butterfly convexity or density positivity. There is no SVI fit, repricing validation or full static-arbitrage projection. Calendar grid adjustment does not guarantee an arbitrage-free surface.',
       'Payoff tab, multi-leg strategies: premiums of the additional legs are heuristic scalings of the headline premium, not model prices at those strikes.',
       'Yahoo Finance data is unofficial, may be delayed, and coverage outside US listings is limited.',
     ]} />}

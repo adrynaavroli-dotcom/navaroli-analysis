@@ -12,6 +12,8 @@
  */
 
 import { bsPrice } from './black-scholes';
+import { impliedVolatilityBlack76 } from './black76';
+import { estimateMarketForward, type MarketForwardEstimate } from './market-forward';
 
 export type SurfaceAxis = 'strike' | 'logMoneyness';
 
@@ -34,6 +36,11 @@ export interface SurfacePoint extends SurfaceQuote {
   forward: number;
 }
 
+export interface SurfaceForwardEstimate extends MarketForwardEstimate {
+  expiration: string;
+  timeToExpiry: number;
+}
+
 export interface VolSurface {
   x: number[];            // strike or log-moneyness grid
   y: number[];            // time to expiry in years
@@ -42,10 +49,13 @@ export interface VolSurface {
   strikeGrid: (number | null)[][];
   expirations: string[];
   points: SurfacePoint[];
+  forwards: SurfaceForwardEstimate[];
   axis: SurfaceAxis;
   stats: {
     rawQuotes: number;
-    invalidQuotes: number;          // malformed, crossed, time-inconsistent or duplicate contracts
+    invalidQuotes: number;          // malformed, time-inconsistent or duplicate contracts
+    quoteQualityRejected: number;   // no valid two-sided mid or relative bid-ask spread above the threshold
+    forwardRejectedExpiries: number; // expiries with too few valid matched near-ATM call/put pairs
     verticalSpreadRejected: number; // call/put price monotonicity only
     wingFiltered: number;           // outside moneyness range or selected OTM wing
     ivRejected: number;              // no valid IV root or IV outside the configured bounds
@@ -59,6 +69,9 @@ const MIN_VOL = 0.005;
 const MAX_VOL = 5;
 const QUOTE_TIME_TOLERANCE = 1e-10;
 const PRICE_BOUND_TOLERANCE = 1e-8;
+const DEFAULT_MAX_RELATIVE_SPREAD = 0.75;
+const DEFAULT_ATM_PAIR_COUNT = 5;
+const DEFAULT_MIN_FORWARD_PAIRS = 3;
 
 /** Inverse Black-Scholes by bisection. Returns null when no valid root is bracketed. */
 export function impliedVolatility(
@@ -205,11 +218,25 @@ function smoothRow(row: (number | null)[]): (number | null)[] {
 
 export interface BuildSurfaceOptions {
   spot: number;
-  riskFreeRate: number;    // decimal
-  dividendYield: number;   // decimal
+  riskFreeRate: number;       // flat, continuously compounded annual decimal
+  dividendYield: number;      // used only for the theoretical-forward comparison
   axis: SurfaceAxis;
   gridSize?: number;
-  moneynessRange?: number; // keep |log(K/F)| <= range
+  moneynessRange?: number;    // keep |log(K/F_market)| <= range
+  maxRelativeSpread?: number; // default 0.75, as an example threshold in the Master notes
+  atmPairCount?: number;      // default 5 nearest matched strikes
+  minForwardPairs?: number;   // default 3 valid matched strikes
+}
+
+function marketMid(quote: SurfaceQuote): number | null {
+  if (!Number.isFinite(quote.bid) || !Number.isFinite(quote.ask)
+    || quote.bid <= 0 || quote.ask <= 0 || quote.ask < quote.bid) return null;
+  const mid = (quote.bid + quote.ask) / 2;
+  return Number.isFinite(mid) && mid > 0 ? mid : null;
+}
+
+function relativeSpread(quote: SurfaceQuote, mid: number): number {
+  return (quote.ask - quote.bid) / mid;
 }
 
 export function buildVolSurface(
@@ -218,13 +245,23 @@ export function buildVolSurface(
 ): VolSurface | null {
   if (!opts || !Array.isArray(quotes)) return null;
 
-  const { spot, riskFreeRate: r, dividendYield: q, axis } = opts;
+  const {
+    spot, riskFreeRate: r, dividendYield: q, axis,
+  } = opts;
   const gridSize = opts.gridSize ?? 40;
   const moneynessRange = opts.moneynessRange ?? 0.6;
+  const maxRelativeSpread = opts.maxRelativeSpread ?? DEFAULT_MAX_RELATIVE_SPREAD;
+  const atmPairCount = opts.atmPairCount ?? DEFAULT_ATM_PAIR_COUNT;
+  const minForwardPairs = opts.minForwardPairs ?? DEFAULT_MIN_FORWARD_PAIRS;
 
-  if (![spot, r, q, gridSize, moneynessRange].every(Number.isFinite)) return null;
+  if (![spot, r, q, gridSize, moneynessRange, maxRelativeSpread, atmPairCount, minForwardPairs]
+    .every(Number.isFinite)) return null;
   if (!(spot > 0) || !Number.isSafeInteger(gridSize) || gridSize < 2
-    || !(moneynessRange > 0) || (axis !== 'strike' && axis !== 'logMoneyness')) return null;
+    || !(moneynessRange > 0) || !(maxRelativeSpread >= 0)
+    || !Number.isSafeInteger(atmPairCount) || atmPairCount < 1
+    || !Number.isSafeInteger(minForwardPairs) || minForwardPairs < 1
+    || minForwardPairs > atmPairCount
+    || (axis !== 'strike' && axis !== 'logMoneyness')) return null;
 
   const validQuotes = quotes.filter(isValidSurfaceQuote);
   let invalidQuotes = quotes.length - validQuotes.length;
@@ -240,18 +277,24 @@ export function buildVolSurface(
   const expirations = [...byExpiry.keys()].sort();
   if (expirations.length < 2) return null;
 
+  let quoteQualityRejected = 0;
+  let forwardRejectedExpiries = 0;
   let verticalSpreadRejected = 0;
   let wingFiltered = 0;
   let ivRejected = 0;
-  const slices: { expiration: string; t: number; forward: number; points: SurfacePoint[] }[] = [];
+  const forwards: SurfaceForwardEstimate[] = [];
+  const slices: {
+    expiration: string;
+    t: number;
+    forward: number;
+    points: SurfacePoint[];
+  }[] = [];
 
   for (const expiration of expirations) {
     const expiryQuotes = byExpiry.get(expiration)!;
 
-    // Detect duplicate same-side contracts before filtering by T. Otherwise, when
-    // one duplicate carries an inconsistent time-to-expiry value, that copy could
-    // be discarded first and the other copy would incorrectly survive as unique.
-    // The expiry date, option type and strike define the contract identity here.
+    // Exclude every copy of a duplicated same-expiry, same-side, same-strike contract
+    // before calculating the representative expiry T.
     const contractCounts = new Map<string, number>();
     for (const quote of expiryQuotes) {
       const key = `${quote.type}:${quote.strike}`;
@@ -263,7 +306,6 @@ export function buildVolSurface(
     invalidQuotes += expiryQuotes.length - nonDuplicateQuotes.length;
     if (nonDuplicateQuotes.length === 0) continue;
 
-    // Calculate the representative expiry T only from unique contracts.
     const t = median(nonDuplicateQuotes.map((quote) => quote.timeToExpiry));
     const timeConsistent = nonDuplicateQuotes.filter(
       (quote) => Math.abs(quote.timeToExpiry - t) <= QUOTE_TIME_TOLERANCE,
@@ -271,56 +313,65 @@ export function buildVolSurface(
     invalidQuotes += nonDuplicateQuotes.length - timeConsistent.length;
     if (timeConsistent.length === 0) continue;
 
-    const forward = spot * Math.exp((r - q) * t);
-    if (!Number.isFinite(forward) || !(forward > 0)) {
-      invalidQuotes += timeConsistent.length;
+    // The Master methodology uses mid quotes. Last traded prices are not substituted
+    // when a valid two-sided market is unavailable.
+    const marketQuotes: SurfaceQuote[] = [];
+    for (const quote of timeConsistent) {
+      const mid = marketMid(quote);
+      if (mid === null || relativeSpread(quote, mid) > maxRelativeSpread) {
+        quoteQualityRejected++;
+        continue;
+      }
+      marketQuotes.push({ ...quote, price: mid });
+    }
+    if (marketQuotes.length === 0) continue;
+
+    // Market forward from matched call/put pairs, using the median of the nearest
+    // near-ATM strikes. q is retained only to compare with the spot/carry forward.
+    const forwardEstimate = estimateMarketForward(marketQuotes, {
+      spot,
+      riskFreeRate: r,
+      dividendYield: q,
+      timeToExpiry: t,
+      atmPairCount,
+      minPairs: minForwardPairs,
+      maxRelativeSpread,
+    });
+    if (!forwardEstimate) {
+      forwardRejectedExpiries++;
       continue;
     }
+    const forward = forwardEstimate.forward;
 
-    const filtered = verticalSpreadFilter(timeConsistent);
+    const filtered = verticalSpreadFilter(marketQuotes);
     verticalSpreadRejected += filtered.rejected;
 
     const points: SurfacePoint[] = [];
     for (const quote of filtered.kept) {
       const logMoneyness = Math.log(quote.strike / forward);
-      if (Math.abs(logMoneyness) > moneynessRange
-        || (quote.type === 'call' && quote.strike < forward * 0.98)
-        || (quote.type === 'put' && quote.strike > forward * 1.02)) {
+      const isOtm = quote.type === 'call'
+        ? quote.strike >= forward
+        : quote.strike < forward;
+      if (!isOtm || Math.abs(logMoneyness) > moneynessRange) {
         wingFiltered++;
         continue;
       }
 
-      const iv = impliedVolatility(
-        quote.price, spot, quote.strike, r, q, t, quote.type,
+      const iv = impliedVolatilityBlack76(
+        quote.price, forward, quote.strike, r, t, quote.type,
       );
-      if (iv === null || iv <= MIN_VOL * 1.5 || iv >= MAX_VOL * 0.98) {
+      if (iv === null) {
         ivRejected++;
         continue;
       }
+      // quote.price is deliberately overwritten with the valid market mid above.
       points.push({ ...quote, iv, logMoneyness, forward });
     }
 
-    // Merge call/put IVs at the same strike. Keep the OTM-side quote's market
-    // fields for hover display rather than averaging unlike call and put prices.
-    const merged = new Map<number, SurfacePoint>();
-    for (const point of points) {
-      const existing = merged.get(point.strike);
-      if (!existing) {
-        merged.set(point.strike, point);
-        continue;
-      }
-      const preferred = point.logMoneyness >= 0
-        ? (point.type === 'call' ? point : existing)
-        : (point.type === 'put' ? point : existing);
-      merged.set(point.strike, {
-        ...preferred,
-        iv: (existing.iv + point.iv) / 2,
-      });
-    }
-
-    const slicePoints = [...merged.values()].sort((a, b) => a.strike - b.strike);
+    const slicePoints = points.sort((a, b) => a.strike - b.strike);
     if (slicePoints.length >= 4) {
       slices.push({ expiration, t, forward, points: slicePoints });
+      forwards.push({ expiration, timeToExpiry: t, ...forwardEstimate });
     }
   }
 
@@ -328,7 +379,6 @@ export function buildVolSurface(
   slices.sort((a, b) => a.t - b.t);
   for (let i = 1; i < slices.length; i++) {
     if (slices[i].t - slices[i - 1].t <= QUOTE_TIME_TOLERANCE) {
-      // Calendar interpolation requires strictly increasing, distinct maturities.
       return null;
     }
   }
@@ -379,9 +429,8 @@ export function buildVolSurface(
     ));
   });
 
-  // Enforce w(k,T) = sigma(k,T)^2 * T as non-decreasing in maturity
-  // at each fixed k. Missing maturities are skipped but do not reset the last
-  // observed variance, so a later valid node remains constrained by earlier data.
+  // Necessary calendar condition: w(k,T) must be non-decreasing with maturity
+  // at each fixed k. This grid adjustment does not imply full static-arbitrage freedom.
   let calendarAdjusted = 0;
   for (let column = 0; column < calendarX.length; column++) {
     let previousVariance: number | null = null;
@@ -398,7 +447,6 @@ export function buildVolSurface(
     }
   }
 
-  // Project the calendar-adjusted log-moneyness surface onto the selected display axis.
   const z = axis === 'logMoneyness'
     ? calendarRows
     : slices.map((slice, row) => x.map((strike) => {
@@ -435,10 +483,13 @@ export function buildVolSurface(
     strikeGrid,
     expirations: slices.map((slice) => slice.expiration),
     points: allPoints,
+    forwards,
     axis,
     stats: {
       rawQuotes: quotes.length,
       invalidQuotes,
+      quoteQualityRejected,
+      forwardRejectedExpiries,
       verticalSpreadRejected,
       wingFiltered,
       ivRejected,
