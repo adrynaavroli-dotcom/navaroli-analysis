@@ -11,6 +11,7 @@
  * not fixed moneyness when the forward changes with maturity.
  */
 
+import { bsPrice } from './black-scholes';
 import { impliedVolatilityBlack76 } from './black76';
 import { estimateMarketForward, type MarketForwardEstimate } from './market-forward';
 
@@ -64,7 +65,10 @@ export interface VolSurface {
   };
 }
 
+const MIN_VOL = 0.005;
+const MAX_VOL = 5;
 const QUOTE_TIME_TOLERANCE = 1e-10;
+const PRICE_BOUND_TOLERANCE = 1e-8;
 const DEFAULT_MAX_RELATIVE_SPREAD = 0.75;
 const DEFAULT_ATM_PAIR_COUNT = 5;
 const DEFAULT_MIN_FORWARD_PAIRS = 3;

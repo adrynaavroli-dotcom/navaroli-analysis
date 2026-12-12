@@ -10,7 +10,7 @@ This phase does not implement SVI calibration or a complete arbitrage-free proje
 
 Based on the IEB Quantitative Finance Master source note "La génesis de la superficie de volatilidad": European put-call parity and forward estimation by strike; robust expiry-level median of near-ATM matched pairs; Black-76 inversion from market mids; strict OTM selection; log-moneyness and total variance; calendar total-variance diagnostics.
 
-The implementation choices are: five nearest matched strikes at most; three valid matched pairs minimum; median absolute deviation (MAD) reported; relative spread threshold 75% (a Master-notes example, configurable and not universal); bisection root solver on [1e-4, 5] with 1e-6 tolerance.
+The implementation choices are: five nearest matched strikes at most; three valid matched pairs minimum; median absolute deviation (MAD) reported; relative spread threshold 75% (an initial project default selected for this implementation; the source note does not prescribe a numerical threshold); bisection root solver on [1e-4, 5] with 1e-6 tolerance.
 
 ## Forward estimate
 

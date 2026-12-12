@@ -41,7 +41,7 @@ describe('market-implied forward estimation', () => {
   });
 
   it('requires a minimum number of valid two-sided matched pairs', () => {
-    const quotes = makePairs(103.25, 0.03, 0.75).filter((quote) => quote.strike <= 98);
+    const quotes = makePairs(103.25, 0.03, 0.75).filter((quote) => quote.strike <= 95);
     const estimate = estimateMarketForward(quotes, {
       spot: 100, riskFreeRate: 0.03, dividendYield: 0.01, timeToExpiry: 0.75,
     });

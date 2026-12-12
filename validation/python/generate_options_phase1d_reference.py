@@ -54,6 +54,9 @@ def generate() -> dict[str, Any]:
         call_100 = next(x for x in quotes if x["expiration"]==expiry["date"] and x["type"]=="call" and x["strike"]==100.0)
         call_102 = next(x for x in quotes if x["expiration"]==expiry["date"] and x["type"]=="call" and x["strike"]==102.0)
         call_102["price"] = call_100["price"] + 0.5
+        # The surface now uses the two-sided mid, so mutate bid/ask as well.
+        call_102["bid"] = call_102["price"] - 0.01
+        call_102["ask"] = call_102["price"] + 0.01
         results.append({"id":scenario["id"],
                         "inputs":{"spot":spot,"riskFreeRate":rate,"dividendYield":dividend},
                         "quotes":quotes,"expectedPoints":expected_points})
