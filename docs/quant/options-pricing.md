@@ -103,7 +103,7 @@ The volatility smile chart in the Market Data panel (DER-004) plots Yahoo's repo
 
 The fetch-vol-surface Edge Function retrieves the first eight available Yahoo Finance expirations. Time to expiry is calculated from the expiry timestamp using calendar days / 365; no exchange-specific exercise, settlement or day-count calendar is applied.
 
-For the surface, only a valid two-sided market is accepted: bid > 0, ask > 0, ask >= bid, and mid = (bid + ask) / 2. Relative spread = (ask - bid) / mid must be <= 75%. A last traded price is not substituted when a valid two-sided market is unavailable. The 75% threshold is an initial configurable research threshold, not a universal liquidity standard. Yahoo volume and open interest are retained as diagnostics, but this phase does not yet impose separate minimum volume/open-interest thresholds or quote-age limits.
+For the surface, only a valid two-sided market is accepted: bid > 0, ask > 0, ask >= bid, and mid = (bid + ask) / 2. Relative spread = (ask - bid) / mid must be <= 75%. A last traded price is not substituted when a valid two-sided market is unavailable. The 75% threshold is an initial configurable project default, not a numerical threshold prescribed by the Master source note and not a universal liquidity standard. Yahoo volume and open interest are retained as diagnostics, but this phase does not yet impose separate minimum volume/open-interest thresholds or quote-age limits.
 
 ### 8.2 Market-implied forward from put-call parity
 
@@ -171,7 +171,7 @@ Implementation: Abramowitz-Stegun CDF approximation; finite tree (n steps) and f
 - Exotic or path-dependent payoffs, multi-asset options, barriers, Asians, digitals: unsupported.
 - Very short expiries, very small σ√T, or deep in-/out-of-the-money parameter combinations: numerical behaviour is not comprehensively tested.
 - The displayed Monte Carlo interval is interpreted as a guaranteed 95% coverage interval: it is a normal approximation and may under-cover for small samples or highly skewed payoffs.
-- Implied volatilities of American-style equity options: they are solved with the European formula, with a flat user-typed r and q and a possibly stale last price.
+- Yahoo single-stock options may be American-style: the market-forward estimate relies on European put-call parity and can be biased by early exercise, discrete dividends, borrow/funding or settlement differences. The surface also assumes a flat continuously compounded rate and calendar-days/365 maturity.
 - The surface is used as an arbitrage-free input to another model: see section 8.
 - Payoff tab, multi-leg strategies: premiums of the additional legs are heuristic scalings of the headline premium (`PayoffDiagram.tsx`), not model prices at those strikes.
 - Yahoo Finance data is unofficial, may be delayed, and coverage outside US listings is limited.
@@ -188,7 +188,7 @@ Implementation: Abramowitz-Stegun CDF approximation; finite tree (n steps) and f
 |---|---|
 | Options unit tests | Added; PR CI result pending review |
 | Empirical Monte Carlo interval coverage study | Not implemented |
-| Butterfly convexity, density positivity, quote freshness and volume/open-interest thresholds | Not implemented |
+| Butterfly convexity, density positivity, quote freshness and volume/open-interest thresholds | Not implemented |\n| SVI calibration and model repricing | Not implemented |
 | SVI calibration and model repricing | Not implemented |
 | Original Python source of the port | Not in repository |
 | Model version and data snapshot | Not defined |

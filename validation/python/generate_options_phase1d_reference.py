@@ -36,8 +36,15 @@ def generate() -> dict[str, Any]:
         quotes, expected_points = [], []
         for expiry in scenario["expiries"]:
             date, maturity, volatility = expiry["date"], expiry["timeToExpiry"], expiry["volatility"]
+            forward = spot * numpy.exp((rate - dividend) * maturity)
             for strike in STRIKES:
-                expected_points.append({"expiration":date,"strike":strike,"impliedVolatility":volatility})
+                # The market-forward surface retains exactly one strict OTM option per strike.
+                # The intentionally corrupted short-expiry K=102 call is rejected by the
+                # vertical-spread screen and its put is ITM, so neither enters the surface.
+                otm_type = "put" if strike < forward else "call"
+                corrupted_vertical_quote = expiry["date"] == "2027-06-18" and strike == 102.0 and otm_type == "call"
+                if not corrupted_vertical_quote:
+                    expected_points.append({"expiration":date,"strike":strike,"impliedVolatility":volatility})
                 for option_type in ("call","put"):
                     price = bsm_price(option_type,spot,strike,rate,dividend,volatility,maturity)
                     quotes.append({"strike":strike,"expiration":date,"timeToExpiry":maturity,
@@ -65,7 +72,7 @@ def generate() -> dict[str, Any]:
         "reference":{"method":"Independent Black-Scholes closed form using scipy.special.ndtr",
                      "python":platform.python_version(),"numpy":numpy.__version__,"scipy":scipy.__version__},
         "methodology":{"strikes":STRIKES,"scenarios":len(results),
-                       "expectedUniquePointsPerScenario":len(STRIKES)*2,
+                       "expectedUniquePointsPerScenario":len(STRIKES)*2-1,
                        "duplicateSameSideCopiesRejected":2,"crossedQuotesRejected":1,
                        "timeInconsistentQuotesRejected":1,"verticalSpreadViolationsRejected":1,
                        "ivAbsoluteTolerance":2e-5},

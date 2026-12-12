@@ -42,7 +42,7 @@ function main():void {
     throw new Error("Fixture is not generated with the independent SciPy CDF.");
   if(fixture.scenarios.length!==fixture.methodology.scenarios)
     throw new Error("Scenario count does not match fixture metadata.");
-  if(fixture.methodology.expectedUniquePointsPerScenario!==14)
+  if(fixture.methodology.expectedUniquePointsPerScenario!==13)
     throw new Error("Unexpected expected point count.");
 
   let pointComparisons=0, maxIvError=0, maxCalendarAdjusted=0;
